@@ -2,7 +2,9 @@
 # Copyright (c) 2026 EoS Project
 """EoSim CLI - primary entry point."""
 
+import csv
 import glob
+import io
 import json
 import os
 import re
@@ -137,11 +139,12 @@ def list_platforms(arch, vendor, platform_class, engine, domain, group_by_field,
         ]
         click.echo(json.dumps(data, indent=2))
     elif fmt == "csv":
-        click.echo("name,arch,engine,vendor,class,soc,domain")
+        buf = io.StringIO()
+        writer = csv.writer(buf)
+        writer.writerow(["name", "arch", "engine", "vendor", "class", "soc", "domain"])
         for p in platforms:
-            click.echo(
-                f"{p.name},{p.arch},{p.engine},{p.vendor},{p.platform_class},{p.soc},{p.domain}"
-            )
+            writer.writerow([p.name, p.arch, p.engine, p.vendor, p.platform_class, p.soc, p.domain])
+        click.echo(buf.getvalue(), nl=False)
     else:
         click.echo("Available platforms (%d):\n" % len(platforms))
         _print_platforms(platforms)
