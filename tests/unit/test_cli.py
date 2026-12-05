@@ -127,6 +127,7 @@ class TestCLIDoctor:
         """PyYAML's module is `yaml`; doctor imported `pyyaml` and always
         said MISSING (#139)."""
         import yaml  # noqa: F401  (the precondition of this test)
+
         from eosim.cli.main import cli
         result = CliRunner().invoke(cli, ['doctor'])
         assert result.exit_code == 0
