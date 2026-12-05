@@ -116,6 +116,47 @@ class TestCLIDoctor:
         assert 'EoSim Doctor' in result.output
         assert 'Platform Registry' in result.output
 
+    @staticmethod
+    def _package_line(output, name):
+        lines = [ln.split() for ln in output.splitlines()]
+        found = [ln for ln in lines if ln and ln[0] == name]
+        assert len(found) == 1, output
+        return found[0][1]
+
+    def test_doctor_reports_installed_pyyaml_as_installed(self):
+        """PyYAML's module is `yaml`; doctor imported `pyyaml` and always
+        said MISSING (#139)."""
+        import yaml  # noqa: F401  (the precondition of this test)
+
+        from eosim.cli.main import cli
+        result = CliRunner().invoke(cli, ['doctor'])
+        assert result.exit_code == 0
+        assert self._package_line(result.output, 'pyyaml') == 'installed'
+
+    def test_doctor_reports_a_package_that_cannot_be_imported(self, monkeypatch):
+        """The check must be able to say MISSING: hide pytest's module from
+        the import system and expect its line, and only its line, to change.
+
+        pytest is the row that can be missing in a real install (it is a dev
+        extra). PyYAML cannot: eosim/cli/main.py imports yaml at module
+        level, so without it the command never reaches doctor."""
+        import builtins
+        real_import = builtins.__import__
+
+        def fake_import(name, *args, **kwargs):
+            if name == 'pytest':
+                raise ImportError(name)
+            return real_import(name, *args, **kwargs)
+
+        from eosim.cli.main import cli
+        with monkeypatch.context() as patch:
+            patch.setattr(builtins, '__import__', fake_import)
+            result = CliRunner().invoke(cli, ['doctor'])
+        assert result.exit_code == 0
+        assert self._package_line(result.output, 'pytest') == 'MISSING'
+        assert self._package_line(result.output, 'click') == 'installed'
+        assert self._package_line(result.output, 'pyyaml') == 'installed'
+
 
 class TestCLIDomain:
     def test_domain_list(self):

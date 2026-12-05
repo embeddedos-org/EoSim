@@ -697,9 +697,12 @@ def doctor():
             click.echo("  %-20s %s" % (name, status))
 
     click.echo("\nPython Packages:")
-    for pkg in ["click", "pyyaml", "pytest"]:
+    # (distribution name shown to the user, module it installs). They differ
+    # for PyYAML: importing "pyyaml" always fails, so the line always said
+    # MISSING (#139).
+    for pkg, module in [("click", "click"), ("pyyaml", "yaml"), ("pytest", "pytest")]:
         try:
-            __import__(pkg.replace("-", "_"))
+            __import__(module)
             click.echo("  %-20s installed" % pkg)
         except ImportError:
             click.echo("  %-20s MISSING" % pkg)
