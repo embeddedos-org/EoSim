@@ -134,13 +134,13 @@ class TestCLIDoctor:
         assert self._package_line(result.output, 'pyyaml') == 'installed'
 
     def test_doctor_reports_a_package_that_cannot_be_imported(self, monkeypatch):
-        """The check must be able to say MISSING: hide pytest's module from
+        """The check must be able to say MISSING: hide PyYAML's module from
         the import system and expect its line, and only its line, to change."""
         import builtins
         real_import = builtins.__import__
 
         def fake_import(name, *args, **kwargs):
-            if name == 'pytest':
+            if name == 'yaml':
                 raise ImportError(name)
             return real_import(name, *args, **kwargs)
 
@@ -149,8 +149,9 @@ class TestCLIDoctor:
             patch.setattr(builtins, '__import__', fake_import)
             result = CliRunner().invoke(cli, ['doctor'])
         assert result.exit_code == 0
-        assert self._package_line(result.output, 'pytest') == 'MISSING'
+        assert self._package_line(result.output, 'pyyaml') == 'MISSING'
         assert self._package_line(result.output, 'click') == 'installed'
+        assert self._package_line(result.output, 'pytest') == 'installed'
 
 
 class TestCLIDomain:
