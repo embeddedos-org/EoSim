@@ -145,9 +145,9 @@ class TestCLIDoctor:
             return real_import(name, *args, **kwargs)
 
         from eosim.cli.main import cli
-        monkeypatch.setattr(builtins, '__import__', fake_import)
-        result = CliRunner().invoke(cli, ['doctor'])
-        monkeypatch.undo()
+        with monkeypatch.context() as patch:
+            patch.setattr(builtins, '__import__', fake_import)
+            result = CliRunner().invoke(cli, ['doctor'])
         assert result.exit_code == 0
         assert self._package_line(result.output, 'pytest') == 'MISSING'
         assert self._package_line(result.output, 'click') == 'installed'
