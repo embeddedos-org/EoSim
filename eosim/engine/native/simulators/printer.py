@@ -83,14 +83,18 @@ class PrinterSimulator:
             if tb and tb.temperature < 60:
                 tb.temperature += 1
             if tn and tn.temperature >= 210 and tb and tb.temperature >= 60:
-                self.state["printing"] = True
                 total = self.SCENARIOS["print_job"]["layers"]
+                # Print until the last layer is laid, then stop: the job is
+                # done, so the head stops moving and filament stops feeding.
+                self.state["printing"] = self.state["layer_number"] < total
                 if self._scenario_step % 10 == 0 and self.state["layer_number"] < total:
                     self.state["layer_number"] += 1
                     self.state["z_pos"] += 0.2
                     self.state["print_progress_pct"] = round(
                         100 * self.state["layer_number"] / total, 1
                     )
+                    if self.state["layer_number"] >= total:
+                        self.state["printing"] = False
         elif self.scenario == "calibration":
             self.state["printing"] = False
         elif self.scenario == "bed_leveling":
