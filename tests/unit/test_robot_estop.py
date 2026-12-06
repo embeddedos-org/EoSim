@@ -2,9 +2,10 @@
 """Regression tests: E_STOP in the robot-arm simulator must stop the joints (#141)."""
 from eosim.engine.native.simulators.robot import RobotSimulator
 
-MOVE_TARGET = [45.0] * 6
+START_DEG = 60.0         # off the home pose (90 deg), so the arm has a move to make
 INSIDE_SAFE_CM = 5.0     # obstacle_avoidance stops below 30 cm
 OUTSIDE_SAFE_CM = 200.0
+STEP_DEG = 0.6           # one servo step per tick at the default speed limit
 
 
 class FakeVM:
@@ -16,12 +17,14 @@ class FakeVM:
 
 
 def _arm_with_a_move_in_progress():
+    """An arm in obstacle_avoidance that starts off-home and is travelling home."""
     vm = FakeVM()
     sim = RobotSimulator(vm)
     sim.setup()
+    servo = vm.peripherals["servo0"]
+    servo.positions = [START_DEG] * servo.channels
     sim.load_scenario("obstacle_avoidance")
-    sim._target_joints = list(MOVE_TARGET)
-    return sim, vm.peripherals["servo0"], vm.peripherals["prox0"]
+    return sim, servo, vm.peripherals["prox0"]
 
 
 def _tick(sim, prox, distance_cm, n):
@@ -32,11 +35,11 @@ def _tick(sim, prox, distance_cm, n):
 
 
 def test_joints_move_while_the_way_is_clear():
-    """The control case: without an obstacle the move makes progress."""
+    """The control case: without an obstacle the move makes steady progress."""
     sim, servo, prox = _arm_with_a_move_in_progress()
     _tick(sim, prox, OUTSIDE_SAFE_CM, 20)
     assert sim.state["mode"] == "RUNNING"
-    assert all(p < 90.0 for p in servo.positions[:6])
+    assert all(abs(p - (START_DEG + 20 * STEP_DEG)) < 1e-6 for p in servo.positions[:6])
 
 
 def test_estop_holds_every_joint_where_it_is():
@@ -57,13 +60,16 @@ def test_estop_holds_every_joint_where_it_is():
 
 def test_estop_keeps_the_move_and_resumes_it_when_the_obstacle_clears():
     sim, servo, prox = _arm_with_a_move_in_progress()
-    _tick(sim, prox, INSIDE_SAFE_CM, 10)
+    _tick(sim, prox, INSIDE_SAFE_CM, 1)
     held = list(servo.positions[:6])
-    assert sim._target_joints == MOVE_TARGET     # the stop does not discard the move
+    _tick(sim, prox, INSIDE_SAFE_CM, 10)
+    assert sim.state["mode"] == "E_STOP"         # the arm did stop first
+    assert list(servo.positions[:6]) == held
 
     _tick(sim, prox, OUTSIDE_SAFE_CM, 10)
     assert sim.state["mode"] == "RUNNING"
-    assert all(now < before for now, before in zip(servo.positions[:6], held))
+    # The move was not discarded: the joints travel on toward home again.
+    assert all(now > before + 5 * STEP_DEG for now, before in zip(servo.positions[:6], held))
 
 
 def test_a_mode_other_than_estop_does_not_hold_the_joints():
