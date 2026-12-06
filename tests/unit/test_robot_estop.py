@@ -90,6 +90,20 @@ def test_estop_holds_against_a_target_written_to_the_servo_register():
     assert all(now > before + 5 * STEP_DEG for now, before in zip(servo.positions[:6], held))
 
 
+def test_reset_during_estop_releases_the_servo():
+    """The hold lives on the servo peripheral; a reset must not leave it set."""
+    sim, servo, prox = _arm_with_a_move_in_progress()
+    _tick(sim, prox, INSIDE_SAFE_CM, 3)
+    assert servo.holding is True
+
+    sim.reset()
+    assert servo.holding is False
+    before = servo.positions[0]
+    servo.write_reg(0, 18000)
+    servo.simulate_tick()
+    assert servo.positions[0] > before           # the servo steps again
+
+
 def test_a_mode_other_than_estop_does_not_hold_the_joints():
     """Only E_STOP holds: a calibration move from an off-home pose still runs."""
     vm = FakeVM()

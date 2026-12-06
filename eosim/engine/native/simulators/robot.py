@@ -211,6 +211,11 @@ class RobotSimulator:
     def reset(self):
         self.tick_count = 0
         self.state = {}
+        # The hold is a flag on a peripheral that outlives this object's
+        # state: release it, or a reset during E_STOP leaves the servo inert.
+        servo = self.vm.peripherals.get("servo0")
+        if servo:
+            servo.holding = False
         self.scenario = ""
         self._scenario_step = 0
         self._target_joints = [90.0] * 6
