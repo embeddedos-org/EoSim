@@ -72,6 +72,24 @@ def test_estop_keeps_the_move_and_resumes_it_when_the_obstacle_clears():
     assert all(now > before + 5 * STEP_DEG for now, before in zip(servo.positions[:6], held))
 
 
+def test_estop_holds_against_a_target_written_to_the_servo_register():
+    """Firmware writes targets through the register; a stop has to hold against that too."""
+    sim, servo, prox = _arm_with_a_move_in_progress()
+    _tick(sim, prox, INSIDE_SAFE_CM, 1)
+    held = list(servo.positions[:6])
+
+    for _ in range(50):
+        prox.set_value(INSIDE_SAFE_CM)
+        servo.write_reg(0, 18000)                # channel 0 target: 180 deg
+        sim.tick()
+    assert sim.state["mode"] == "E_STOP"
+    assert list(servo.positions[:6]) == held
+
+    _tick(sim, prox, OUTSIDE_SAFE_CM, 10)        # and the hold is released with the stop
+    assert sim.state["mode"] == "RUNNING"
+    assert all(now > before + 5 * STEP_DEG for now, before in zip(servo.positions[:6], held))
+
+
 def test_a_mode_other_than_estop_does_not_hold_the_joints():
     """Only E_STOP holds: a calibration move from an off-home pose still runs."""
     vm = FakeVM()
