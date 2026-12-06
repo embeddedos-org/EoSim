@@ -75,6 +75,8 @@ def test_a_mode_other_than_estop_does_not_hold_the_joints():
     servo.positions = [60.0] * servo.channels
     sim.load_scenario("home_calibration")
     assert sim.state["mode"] == "CALIBRATING"
+    sim.tick()                       # the servo steps once before any command is applied
+    after_first = list(servo.positions[:6])
     for _ in range(10):
         sim.tick()
-    assert all(p > 60.0 for p in servo.positions[:6])
+    assert all(now > before for now, before in zip(servo.positions[:6], after_first))
