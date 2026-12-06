@@ -64,3 +64,17 @@ def test_estop_keeps_the_move_and_resumes_it_when_the_obstacle_clears():
     _tick(sim, prox, OUTSIDE_SAFE_CM, 10)
     assert sim.state["mode"] == "RUNNING"
     assert all(now < before for now, before in zip(servo.positions[:6], held))
+
+
+def test_a_mode_other_than_estop_does_not_hold_the_joints():
+    """Only E_STOP holds: a calibration move from an off-home pose still runs."""
+    vm = FakeVM()
+    sim = RobotSimulator(vm)
+    sim.setup()
+    servo = vm.peripherals["servo0"]
+    servo.positions = [60.0] * servo.channels
+    sim.load_scenario("home_calibration")
+    assert sim.state["mode"] == "CALIBRATING"
+    for _ in range(10):
+        sim.tick()
+    assert all(p > 60.0 for p in servo.positions[:6])
