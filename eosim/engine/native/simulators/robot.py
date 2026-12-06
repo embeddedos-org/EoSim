@@ -128,8 +128,14 @@ class RobotSimulator:
         self._apply_scenario(servo, prox)
 
         if servo:
+            # A stop holds every joint where it is: the servo is commanded to
+            # its present position, not to the move's target. The stored
+            # target is kept, so the move resumes when the scenario leaves
+            # E_STOP (the obstacle_avoidance stop is released by distance and
+            # does not latch).
+            stopped = self.state.get("mode") == "E_STOP"
             for i in range(min(6, servo.channels)):
-                servo.set_target(i, self._target_joints[i])
+                servo.set_target(i, servo.positions[i] if stopped else self._target_joints[i])
             self.state["joint_angles"] = [round(p, 1) for p in servo.positions[:6]]
             for i in range(6):
                 self.state["joint_torques"][i] = round(
