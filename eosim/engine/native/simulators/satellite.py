@@ -26,6 +26,8 @@ class SatelliteSimulator:
         self.state = {}
         self.scenario = ""
         self._scenario_step = 0
+        # Ticks added to tick_count to place the satellite on its orbit.
+        self._orbit_offset = 0
 
     def setup(self):
         from eosim.engine.native.peripherals.actuators import MotorController
@@ -83,6 +85,10 @@ class SatelliteSimulator:
         elif name == "eclipse_power":
             self.state["mode"] = "ECLIPSE"
             self.state["in_eclipse"] = True
+            # tick() derives in_eclipse from the orbit position, so move the
+            # orbit to the start of the eclipse (position 3601 on the next
+            # tick); otherwise the next tick leaves ECLIPSE at once.
+            self._orbit_offset = (3600 - self.tick_count) % 5400
         elif name == "safe_mode":
             self.state["mode"] = "SAFE"
 
@@ -97,7 +103,7 @@ class SatelliteSimulator:
         imu = self.vm.peripherals.get("imu0")
         wheel = self.vm.peripherals.get("reaction_wheel")
 
-        orbit_period = self.tick_count % 5400
+        orbit_period = (self.tick_count + self._orbit_offset) % 5400
         self.state["in_eclipse"] = orbit_period > 3600
         power = 0 if self.state["in_eclipse"] else 5.0 + random.gauss(0, 0.2)
         self.state["solar_power_w"] = round(max(0, power), 2)
@@ -162,3 +168,4 @@ class SatelliteSimulator:
         self.tick_count = 0
         self.state = {}
         self.scenario = ""
+        self._orbit_offset = 0
