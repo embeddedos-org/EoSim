@@ -254,6 +254,8 @@ class TestJobQueue:
         updated = q.get(job.job_id)
         assert updated.platform == "STM32 Núcleo-F446RE"
         assert updated.status == "running"
+        # The file on disk must hold the UTF-8 form, not ASCII escapes.
+        assert "Núcleo" in (tmp_path / f"{job.job_id}.json").read_text(encoding="utf-8")
 
 class TestNativeEngine:
     def test_vm_create(self):
