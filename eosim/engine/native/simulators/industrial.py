@@ -68,6 +68,25 @@ class IndustrialSimulator:
         self.state["scenario"] = name
 
         motor = self.vm.peripherals.get("motor0")
+        if name == "emergency_stop":
+            # The stop latches until reset(): it must also put the outputs
+            # the simulator owns into their off state, not just the motor.
+            self.state["e_stop"] = True
+            self.state["mode"] = "E_STOP"
+            if motor:
+                motor.enabled = False
+                motor.target_speed = 0
+            valve = self.vm.peripherals.get("valve0")
+            if valve:
+                valve.positions = [0.0] * len(valve.positions)
+            relay = self.vm.peripherals.get("relay0")
+            if relay:
+                relay.states = [False] * len(relay.states)
+            return
+        if self.state["e_stop"]:
+            # The stop latches until reset(): a newly loaded scenario must
+            # not enable any output while it is set (#143).
+            return
         if name == "conveyor_sorting":
             if motor:
                 motor.enabled = True
@@ -79,12 +98,6 @@ class IndustrialSimulator:
             if motor:
                 motor.enabled = True
             self.state["mode"] = "RUNNING"
-        elif name == "emergency_stop":
-            self.state["e_stop"] = True
-            self.state["mode"] = "E_STOP"
-            if motor:
-                motor.enabled = False
-                motor.target_speed = 0
         elif name == "redundancy_failover":
             self.state["mode"] = "FAILOVER"
 
@@ -102,6 +115,19 @@ class IndustrialSimulator:
         valve = self.vm.peripherals.get("valve0")
 
         self._apply_scenario(motor, temp, prox, valve)
+
+        if self.state["e_stop"]:
+            # The stop latches until reset(): no scenario may enable an
+            # output while it is set. This covers _apply_scenario
+            # re-enabling the motor (cnc_positioning), the failover branch
+            # (redundancy_failover), and the batch-mixing valve drive (#143).
+            if motor:
+                motor.enabled = False
+                motor.target_speed = 0
+            if valve:
+                valve.positions = [0.0] * len(valve.positions)
+            if relay:
+                relay.states = [False] * len(relay.states)
 
         if motor:
             self.state["conveyor_speed"] = motor.speed_rpm
