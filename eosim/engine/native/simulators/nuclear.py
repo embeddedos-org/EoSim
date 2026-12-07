@@ -75,9 +75,13 @@ class NuclearSimulator:
         if self.scenario == "startup_sequence":
             self.state["control_rod_pct"] = max(0, self.state["control_rod_pct"] - 0.5)
         elif self.scenario == "steady_state":
-            # Hold the rods where the configured power level needs them.
-            target = self.SCENARIOS["steady_state"]["power_pct"]
-            self.state["control_rod_pct"] = 100 - target
+            if self.state["scram_active"]:
+                # A scram latches until reset(): no scenario may withdraw the rods.
+                self.state["control_rod_pct"] = 100
+            else:
+                # Hold the rods where the configured power level needs them.
+                target = self.SCENARIOS[self.scenario]["power_pct"]
+                self.state["control_rod_pct"] = 100 - target
         elif self.scenario == "scram":
             self.state["control_rod_pct"] = 100
             self.state["scram_active"] = True
