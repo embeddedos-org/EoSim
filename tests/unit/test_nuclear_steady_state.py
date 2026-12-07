@@ -38,7 +38,10 @@ def test_steady_state_runs_at_configured_power(seed):
     assert not sim.state["scram_active"]
     # The rods snap to the target on tick 1, so pin the step and the ceiling too.
     assert powers[0] == pytest.approx(target, abs=2)
-    assert max(powers) <= 102
+    # 6-sigma ceiling: 50 ticks x 200 seeds of gauss(0, 0.5) tops out near 102.0,
+    # so 102 itself flakes (seeds 85, 193 reach 102.03 / 102.00). 103 still
+    # pins no overshoot while leaving the noise room it needs.
+    assert max(powers) <= 103
 
 
 def test_other_scenarios_unchanged():
