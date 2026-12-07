@@ -159,6 +159,36 @@ def test_cmd_vel_turns_rover(bridge, rover):
     assert rover.state["heading_deg"] == pytest.approx(math.degrees(1.0) * 0.01)
 
 
+def _drive(rover, linear_x, ticks):
+    rover.set_cmd_vel(linear_x, 0.0)
+    for _ in range(ticks):
+        rover.tick()
+    return rover.state
+
+
+@pytest.mark.parametrize("speed", [0.5, 2.0])
+def test_cmd_vel_reverse_counts_distance_and_battery_like_forward(rover, speed):
+    """Backing up is still travel: the odometer goes up and the drive draws power."""
+    forward = rover
+    reverse = type(rover)(type(rover.vm)())
+    reverse.setup()
+
+    f = _drive(forward, speed, 10)
+    r = _drive(reverse, -speed, 10)
+
+    assert r["position_x"] == pytest.approx(-speed * 0.01 * 10)
+    assert r["distance_traveled_m"] == pytest.approx(speed * 0.01 * 10)
+    assert r["distance_traveled_m"] == pytest.approx(f["distance_traveled_m"])
+    assert r["battery_pct"] == pytest.approx(f["battery_pct"])
+
+
+def test_cmd_vel_forward_then_back_adds_both_legs(rover):
+    _drive(rover, 0.5, 10)
+    state = _drive(rover, -0.5, 10)
+    assert state["position_x"] == pytest.approx(0.0)
+    assert state["distance_traveled_m"] == pytest.approx(0.1)
+
+
 def test_odometry_matches_state_after_driven_ticks(bridge, rover):
     adapter = RoverTopicAdapter(bridge, rover)
     bridge.publish(

@@ -86,8 +86,10 @@ class RoverSimulator:
         heading = math.radians(self.state["heading_deg"])
         self.state["position_x"] += speed * math.cos(heading) * 0.01
         self.state["position_y"] += speed * math.sin(heading) * 0.01
-        self.state["distance_traveled_m"] += speed * 0.01
-        self.state["battery_pct"] += self.state["solar_power_w"] * 0.001 - speed * 0.01
+        # Reversing (negative speed) is travel too: it adds to the odometer
+        # and draws drive power, as driving forward does.
+        self.state["distance_traveled_m"] += abs(speed) * 0.01
+        self.state["battery_pct"] += self.state["solar_power_w"] * 0.001 - abs(speed) * 0.01
         self.state["battery_pct"] = max(0, min(100, self.state["battery_pct"]))
 
     def _apply_scenario(self):
