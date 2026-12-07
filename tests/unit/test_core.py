@@ -244,6 +244,17 @@ class TestJobQueue:
         updated = q.get(job.job_id)
         assert updated.status == "completed"
 
+    def test_non_ascii_platform_round_trips(self, tmp_path):
+        from eosim.core.jobs import JobQueue
+        q = JobQueue(str(tmp_path))
+        job = q.submit("STM32 Núcleo-F446RE")
+        got = q.get(job.job_id)
+        assert got.platform == "STM32 Núcleo-F446RE"
+        q.update(job.job_id, status="running")
+        updated = q.get(job.job_id)
+        assert updated.platform == "STM32 Núcleo-F446RE"
+        assert updated.status == "running"
+
 class TestNativeEngine:
     def test_vm_create(self):
         from eosim.engine.native import VirtualMachine

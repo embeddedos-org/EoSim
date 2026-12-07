@@ -31,7 +31,7 @@ class JobQueue:
             engine=engine,
             status="pending",
         )
-        with open(self._job_path(job.job_id), "w") as f:
+        with open(self._job_path(job.job_id), "w", encoding="utf-8") as f:
             json.dump(asdict(job), f)
         return job
 
@@ -62,6 +62,6 @@ class JobQueue:
             return None
         if status is not None:
             job.status = status
-        with open(self._job_path(job_id), "w") as f:
+        with open(self._job_path(job_id), "w", encoding="utf-8") as f:
             json.dump(asdict(job), f)
         return job
