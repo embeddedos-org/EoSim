@@ -21,7 +21,7 @@ class ThermalModel:
         return self.ambient_c + power_w * self.r_th
 
     def time_to_limit(self, power_w, limit_c=85.0, dt_s=0.01):
-        temp = self.ambient_c
+        temp = self.temperature_c
         t = 0.0
         while temp < limit_c:
             delta = (power_w - (temp - self.ambient_c) / self.r_th) * dt_s / self.c_th
