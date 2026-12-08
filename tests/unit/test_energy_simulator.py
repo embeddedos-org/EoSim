@@ -7,6 +7,10 @@ import pytest
 
 from eosim.engine.native.simulators.energy import EnergySimulator
 
+# The scenario's cycle is 400 steps: it charges on steps 0..199 and
+# discharges on steps 200..399.
+CHARGE_HALF_STEPS = 200
+
 
 class FakeVM:
     def __init__(self):
@@ -41,10 +45,18 @@ def test_discharge_half_of_the_cycle_discharges_at_noon(sim):
     # Around simulated noon the panel covers the load, so the surplus
     # alone would charge the battery. Steps 200..399 are the discharge
     # half of the cycle.
-    sim.tick_count = 1000
     sim.load_scenario("charge_discharge")
-    sim._scenario_step = 250
     bms = sim.vm.peripherals["bms0"]
+
+    # Reach the discharge half by ticking, not by assigning the private
+    # step counter, so the test drives the simulator the way a caller does.
+    for _ in range(CHARGE_HALF_STEPS):
+        sim.tick()
+    assert bms.charging is True, "precondition: the charge half runs first"
+
+    # Move the clock to simulated noon, where the solar surplus alone would
+    # charge the battery. The scenario's cycle must still win.
+    sim.tick_count = 1000
     for _ in range(50):
         sim.tick()
     assert bms.charging is False
