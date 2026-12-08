@@ -1,0 +1,6 @@
+name: bci-test
+platform: bci
+checks:
+  - type: boot_success
+  - type: timeout
+    seconds: 30
