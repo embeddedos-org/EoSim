@@ -1,10 +1,11 @@
 # BCI Harness Specification — EoSim (BIO1)
 
-> **Status: specification only.** This document specifies the brain–computer-interface
-> simulation harness to be implemented in EoSim. **No harness code exists yet** — nothing
-> in this document is implemented, tested, or runnable. The implementation
-> (proposed home `eosim/platforms/bci/` plus `tests/simulation/test_bci_harness.py`)
-> is a later slice.
+> **Status: specification + implementation.** The harness is implemented in
+> `eosim/engine/native/simulators/bci.py`, registered as platform
+> `eosim/platforms/bci/` and covered by `tests/simulation/test_bci_harness.py`
+> (BIO1 implementation slice, loop/2026-12-08-bio1-bci-harness). The
+> implementation records the pinned values this spec owed (§1, §2, §5) below;
+> the items still open are listed under Unverified items.
 >
 > The harness is **simulated**. It certifies nothing, and it simulates **no certified
 > medical device**. The eBCI-Lite headband it models is a concept-stage design
@@ -55,7 +56,7 @@ eAI `bci/include/eai_bci/types.h`:
 |-------|--------------|
 | `channels[8]` | `float`, µV, one value per EEG channel. Channel count is `EAI_BCI_MAX_CHANNELS` (8); fewer channels are not a supported configuration. |
 | `timestamp_us` | `uint64_t`, strictly monotonic while streaming (see §4 for the frozen-timestamp fault). |
-| `quality` | `uint8_t`, per-sample quality flags. A faulted channel is marked invalid here (see §3); a sample whose channels are all valid carries the clean quality value. The exact bit layout of `quality` is **UNVERIFIED** — `types.h` declares the field but assigns no bit meanings; the implementation slice must fix the layout and record it here before any decoder test relies on it. |
+| `quality` | `uint8_t`, per-sample quality flags. A faulted channel is marked invalid here (see §3); a sample whose channels are all valid carries the clean quality value. Bit layout, fixed by the implementation slice: bit `ch` set means channel `ch` is invalid; a sample whose channels are all valid carries `0x00`. (`types.h` declares the field but assigns no bit meanings; this layout is the harness's fix, recorded here.) |
 | Sample rate | Default **256 Hz** — the fs eNI #63 measured its tone response at (low 0.5 / high 100 / notch 60 Hz). Configurable; the configured rate is reported through the `sample_rate_hz` field of `eai_bci_signal_t`. |
 | Ring | Frames accumulate in an `eai_bci_signal_t` 256-sample ring (`EAI_BCI_RING_SIZE` 256), as defined in `types.h`. |
 
@@ -70,21 +71,26 @@ the system under test.
 alpha-band bursts, so a decoder can be driven to a known intent class. The
 test-signal parameters (tone frequencies, burst durations, noise level) are
 configuration, fixed in the implementation slice; no numeric signal levels are
-pinned by this spec. The numeric limits of the alpha band are **UNVERIFIED**
-— no first-party source read for this spec pins them; the implementation slice
-must pin them against the eAI decoder's filter expectations and record the
-values here.
+pinned by this spec. The alpha band is pinned by the implementation slice as **8–13 Hz** (test tone
+10 Hz), recorded here. Provenance: a harness configuration choice, not a
+decoder- or datasheet-derived value — the eAI threshold decoder takes its
+band limits as caller configuration (`eai_bci_preprocess_init` low/high Hz)
+and pins none itself, and the TI datasheet was not read (see Unverified
+items, item 1).
 
 ## 2. Placement
 
-- **Proposed home:** `eosim/platforms/bci/` — stream generator, fault/stale
-  injectors, decoder-test driver. Nearest existing sim is
+- **Home (confirmed at implementation):** `eosim/platforms/bci/`
+  (`platform.yml` + `tests.yml`) registers the platform; the harness code
+  lives in `eosim/engine/native/simulators/bci.py` (`BciSimulator`,
+  `SimulatorFactory` key `"bci"`), following the simulator house pattern —
+  `eosim/platforms/` holds YAML-only platform data, no Python, so the code
+  could not live there. Nearest existing sim is
   `eosim/platforms/physiology-sim/` (`platform.yml`: `name: physiology-sim`,
   `domain: physiology`, `modeling: continuous`); the headband MCU,
-  `eosim/platforms/nrf5340/`, is already present. The implementation slice
-  confirms this placement against the nearest existing peripheral sim at
-  build time; if the platform layout disagrees, this section is updated
-  rather than the code being forced to fit it.
+  `eosim/platforms/nrf5340/`, is already present. Domain recorded as
+  `physiology`: the platform schema (`eosim/core/schema.py`) has no
+  `bioelectronics` domain, and physiology is the nearest valid one.
 - **Tests:** new `tests/simulation/test_bci_harness.py` (§5).
   `tests/simulation/` holds 1 file today (`test_emulation_simulation.py`).
 
@@ -137,9 +143,11 @@ assertions throughout: **a test that cannot distinguish "no signal" from
 
 - **(a) Known signal → expected intent.** A known synthetic signal drives the
   decoder to an expected intent class, with a confidence floor. The numeric
-  confidence floor is **UNVERIFIED** — no first-party source read for this
-  spec measures the threshold or SNN decoder's confidence on synthetic
-  tones; the implementation slice must measure it and pin the floor here.
+  confidence floor is **still UNVERIFIED**: no decoder runs in EoSim (the
+  harness emits no intent class — see §5, implementation note), so there is
+  nothing to measure it against yet. The implementation slice tests what it
+  can — the known 10 Hz alpha tone is present in the stream at the expected
+  frequency — and the floor is owed when BIO2 attaches the eAI decoder.
 - **(b) Each fault mode → intent invalid.** For open, dropout, and
   high-impedance faults: no confident class is emitted while the fault holds.
 - **(c) Stale / frozen stream → flagged stale, intent invalid.** Frozen
@@ -174,12 +182,15 @@ assertions throughout: **a test that cannot distinguish "no signal" from
    ADS1299 electrical behaviour — input range, noise floor, CMRR, exact
    24-bit scaling — is **UNVERIFIED** and must be read from TI's datasheet
    before the stream generator pins numeric levels.
-2. **`quality` bit layout** — `types.h` declares the field but assigns no bit
-   meanings (§1).
-3. **Alpha-band numeric limits** (§1).
-4. **Decoder confidence floor on synthetic tones** (§5a).
+2. **`quality` bit layout** — PINNED by the implementation slice (§1):
+   bit `ch` set means channel `ch` is invalid; clean sample carries `0x00`.
+3. **Alpha-band numeric limits** — PINNED by the implementation slice (§1):
+   8–13 Hz, test tone 10 Hz, as a harness configuration choice (see §1 for
+   provenance; not datasheet- or decoder-derived).
+4. **Decoder confidence floor on synthetic tones** (§5a) — STILL OPEN: no
+   decoder runs in EoSim yet; owed when BIO2 attaches the eAI decoder.
 
 ---
 
-*BIO1 — EoSim BCI harness specification. Spec only; the harness does not
-exist yet. Refs BIO1.*
+*BIO1 — EoSim BCI harness specification + implementation record.
+Implementation: loop/2026-12-08-bio1-bci-harness. Refs #157.*
