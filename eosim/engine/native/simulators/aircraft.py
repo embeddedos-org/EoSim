@@ -73,7 +73,7 @@ class AircraftSimulator:
             self.state["altitude_ft"] = 0
             self.state["airspeed_kts"] = 0
             self.state["gear_down"] = True
-            self.state["flaps_deg"] = 10
+            self._set_flaps(10)
         elif name == "cruise":
             cfg = self.SCENARIOS[name]
             self._target_alt = cfg["altitude_ft"]
@@ -84,7 +84,7 @@ class AircraftSimulator:
             cfg = self.SCENARIOS[name]
             self._target_alt = cfg["altitude_ft"]
             self._target_speed = cfg["airspeed_kts"]
-            self.state["flaps_deg"] = 20
+            self._set_flaps(20)
             self.state["gear_down"] = True
         elif name == "engine_failure":
             self.state["throttle_pct"] = 0
@@ -95,6 +95,19 @@ class AircraftSimulator:
             self.state["autopilot"] = True
             self._target_alt = self.state.get("altitude_ft", 10000)
             self._target_speed = self.state.get("airspeed_kts", 200)
+
+    def _set_flaps(self, degrees):
+        """Set the flaps a scenario starts with.
+
+        tick() reads flaps_deg back from servo channel 3 (90 = flaps up), so
+        the servo has to be moved too: writing only the state value lasts
+        until the first tick, which puts the flaps back to 0.
+        """
+        self.state["flaps_deg"] = degrees
+        servo = self.vm.peripherals.get("servo0")
+        if servo:
+            servo.set_target(3, 90 + degrees)
+            servo.positions[3] = servo.targets[3]
 
     def tick(self):
         self.tick_count += 1
