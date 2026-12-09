@@ -290,6 +290,12 @@ class BciSimulator:
         if stale_mode == "frozen" and self._last_timestamp_us is not None:
             timestamp_us = self._last_timestamp_us
 
+        # A fault active on this tick faults this frame even when its last
+        # sample expires mid-tick (the fault entry is deleted from
+        # self._faults below); the frame must not count toward the
+        # clean-frame recovery bar.
+        fault_active_this_tick = bool(self._faults)
+
         channels = []
         quality = QUALITY_CLEAN
         for ch in range(NUM_CHANNELS):
@@ -328,7 +334,7 @@ class BciSimulator:
         # on this tick, and its timestamp advanced. The latched stale flag
         # does NOT block the count: recovery is measured in clean frames
         # after the episode, and the latch clears once the bar is met.
-        clean = not self._faults and stale_mode is None and timestamp_advanced
+        clean = not fault_active_this_tick and stale_mode is None and timestamp_advanced
         if clean:
             self._clean_frames += 1
             if self._clean_frames >= RECOVERY_CLEAN_FRAMES:

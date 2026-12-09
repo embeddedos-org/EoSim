@@ -192,6 +192,20 @@ def test_fail_closed_single_clean_frame_does_not_reopen(harness):
     assert harness.get_intent() is None
 
 
+def test_recovery_bar_counts_only_truly_clean_frames(harness):
+    # The frame on which a fault expires still carries the fault bit, so
+    # it must not count toward the 16-clean-frame bar: 15 clean frames
+    # after the fault are not enough.
+    _tick(harness, 20)
+    harness.inject_fault(0, "open", 5)
+    _tick(harness, 5)
+    assert harness.intent_valid is False
+    _tick(harness, RECOVERY_CLEAN_FRAMES - 1)
+    assert harness.intent_valid is False
+    _tick(harness, 1)
+    assert harness.intent_valid is True
+
+
 def test_recovery_resumes_after_clean_frames(harness):
     _tick(harness, 20)
     harness.inject_fault(0, "open", 5)
