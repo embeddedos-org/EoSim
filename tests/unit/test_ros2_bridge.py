@@ -166,8 +166,13 @@ def _drive(rover, linear_x, ticks):
     return rover.state
 
 
-@pytest.mark.parametrize("speed", [0.5, 2.0])
-def test_cmd_vel_reverse_counts_distance_and_battery_like_forward(rover, speed):
+@pytest.mark.parametrize(
+    ("speed", "expected_battery"),
+    [(0.5, 95.95), (2.0, 95.8)],
+)
+def test_cmd_vel_reverse_counts_distance_and_battery_like_forward(
+    rover, speed, expected_battery
+):
     """Backing up is still travel: the odometer goes up and the drive draws power."""
     forward = rover
     reverse = type(rover)(type(rover.vm)())
@@ -179,6 +184,13 @@ def test_cmd_vel_reverse_counts_distance_and_battery_like_forward(rover, speed):
     assert r["position_x"] == pytest.approx(-speed * 0.01 * 10)
     assert r["distance_traveled_m"] == pytest.approx(speed * 0.01 * 10)
     assert r["distance_traveled_m"] == pytest.approx(f["distance_traveled_m"])
+    # Absolute battery levels, not just forward-vs-reverse parity: a relative
+    # comparison alone still passes if the drive-drain term is deleted from
+    # both updates, leaving solar gain only. From a 95.0% start and 100 W
+    # solar over 10 ticks, drive drain is the only thing separating these
+    # from 96.0.
+    assert r["battery_pct"] == pytest.approx(expected_battery)
+    assert f["battery_pct"] == pytest.approx(expected_battery)
     assert r["battery_pct"] == pytest.approx(f["battery_pct"])
 
 
