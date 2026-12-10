@@ -60,6 +60,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Energy `charge_discharge` scenario drives the battery:** `_apply_scenario()` set `bms.charging` from the scenario's 400-step cycle, but `tick()` then overwrote it from the solar surplus in the same tick, so the scenario never charged at night or discharged at midday. The surplus still sets the current; the direction comes from the cycle while the scenario runs. Without the scenario nothing changes.
 
+- **Barometric sensor stays real above 44330 m:** `PressureSensor.set_altitude()` used `101.325 * (1 - h / 44330) ** 5.255`, whose base is negative above 44330 m, so the pressure became a complex number and every register read raised `TypeError`; the launch vehicle's `liftoff` scenario passes that height after about 1170 ticks. Near zero pressure the per-tick noise also pushed the pressure below zero, which made the computed altitude complex. The pressure is now floored at 0 kPa in both places, so above 44330 m the sensor reads 0 kPa; readings below that height are unchanged.
+
 ### Fixed
 - **`/api/v1/platforms` and `/api/v1/metrics` no longer return 500:** both called `PlatformRegistry().discover()`, which does not exist. They now load the packaged platform registry that the CLI uses.
 
