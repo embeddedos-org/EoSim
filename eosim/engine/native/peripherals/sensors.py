@@ -91,7 +91,9 @@ class PressureSensor(SensorBase):
 
     def simulate_tick(self):
         super().simulate_tick()
-        self.pressure_kpa += random.gauss(0, 0.005)
+        # Pressure cannot go below zero; near zero the noise would make it
+        # negative, and a negative base to a fractional power is complex.
+        self.pressure_kpa = max(0.0, self.pressure_kpa + random.gauss(0, 0.005))
         self.altitude_m = 44330 * (1 - (self.pressure_kpa / 101.325) ** 0.1903)
 
     def set_value(self, pressure_kpa: float):
@@ -100,7 +102,9 @@ class PressureSensor(SensorBase):
 
     def set_altitude(self, alt_m: float):
         self.altitude_m = alt_m
-        self.pressure_kpa = 101.325 * (1 - alt_m / 44330) ** 5.255
+        # The formula reaches zero pressure at 44330 m; above that its base is
+        # negative, which made the pressure a complex number.
+        self.pressure_kpa = 101.325 * max(0.0, 1 - alt_m / 44330) ** 5.255
 
     def read_reg(self, offset: int) -> int:
         if offset == 0x00:
