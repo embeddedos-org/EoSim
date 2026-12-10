@@ -11,6 +11,7 @@ from eosim.engine.native.simulators.agriculture import AgricultureSimulator
 from eosim.engine.native.simulators.aircraft import AircraftSimulator
 from eosim.engine.native.simulators.android import AndroidSimulator
 from eosim.engine.native.simulators.ar_vr import ARVRSimulator
+from eosim.engine.native.simulators.bci import BciSimulator
 from eosim.engine.native.simulators.camera import HomeCameraSimulator
 from eosim.engine.native.simulators.construction import ConstructionSimulator
 from eosim.engine.native.simulators.cybersecurity import CybersecuritySimulator
@@ -155,6 +156,9 @@ SIMULATOR_MAP = {
     # Physiology
     "physiology": PhysiologySimulator,
     "patient_model": PhysiologySimulator,
+    # BCI (BIO1: eBCI-Lite harness - synthetic 8-channel EEG stream)
+    "bci": BciSimulator,
+    "bci_harness": BciSimulator,
     # Finance
     "finance": FinanceSimulator,
     "stock_market": FinanceSimulator,
