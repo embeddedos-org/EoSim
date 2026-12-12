@@ -26,8 +26,12 @@ def _run(scenario, seed, ticks=50, sim=None):
     fps, latency = [], []
     for _ in range(ticks):
         sim.tick()
-        fps.append(sim.state["fps"])
-        latency.append(sim.state["latency_ms"])
+        # Read through the public interface (TESTING.md: "Test behaviour through the
+        # public interface, not private internals"), so the assertions below pin what
+        # a caller actually receives, not what the simulator happens to store.
+        state = sim.get_state()
+        fps.append(state["fps"])
+        latency.append(state["latency_ms"])
     return sim, fps, latency
 
 
