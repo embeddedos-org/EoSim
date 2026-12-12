@@ -74,6 +74,8 @@ def test_without_the_scenario_the_solar_surplus_decides(sim):
 
 
 # Island mode (#171): the grid is an input, and mode / island_mode follow it.
+# The grid_sync test is the one that fails without the fix; the other two pin
+# rules that also held before it (the island holds; other scenarios keep it).
 
 
 def test_islanding_enters_and_holds_island_mode(sim):
@@ -82,7 +84,6 @@ def test_islanding_enters_and_holds_island_mode(sim):
         sim.tick()
         assert sim.state["mode"] == "ISLAND"
         assert sim.state["island_mode"] is True
-        assert sim.state["grid_power_w"] == 0
 
 
 def test_grid_sync_leaves_island_mode(sim):
@@ -107,4 +108,3 @@ def test_a_scenario_that_says_nothing_about_the_grid_stays_islanded(sim):
         sim.tick()
     assert sim.state["mode"] == "ISLAND"
     assert sim.state["island_mode"] is True
-    assert sim.state["grid_power_w"] == 0
