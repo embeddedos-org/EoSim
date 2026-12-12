@@ -56,8 +56,10 @@ class NetworkSimulator:
         for name, dev in self.vm.peripherals.items():
             if hasattr(dev, "simulate_tick"):
                 dev.simulate_tick()
-        self._apply_scenario()
+        # Normal traffic first, so a scenario that sets the rate (ddos_mitigation)
+        # overrides it instead of being overwritten by it.
         self.state["packets_per_sec"] = max(0, int(10000 + random.gauss(0, 500)))
+        self._apply_scenario()
         self.state["cpu_util_pct"] += random.gauss(0, 0.5)
         self.state["cpu_util_pct"] = max(1, min(100, self.state["cpu_util_pct"]))
 
