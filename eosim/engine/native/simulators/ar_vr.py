@@ -64,14 +64,16 @@ class ARVRSimulator:
         for name, dev in self.vm.peripherals.items():
             if hasattr(dev, "simulate_tick"):
                 dev.simulate_tick()
+        # The headset's normal frame rate and latency first, so a scenario that sets
+        # them (high_fidelity_render) overrides them instead of being overwritten.
+        self.state["fps"] = max(30, 90 + int(random.gauss(0, 2)))
+        self.state["latency_ms"] = max(5, 11 + random.gauss(0, 1))
         self._apply_scenario()
         imu = self.vm.peripherals.get("imu0")
         if imu:
             self.state["head_rot_x"] += imu.gyro[0] * 0.01
             self.state["head_rot_y"] += imu.gyro[1] * 0.01
             self.state["head_rot_z"] += imu.gyro[2] * 0.01
-        self.state["fps"] = max(30, 90 + int(random.gauss(0, 2)))
-        self.state["latency_ms"] = max(5, 11 + random.gauss(0, 1))
         self.state["battery_pct"] = max(0, self.state["battery_pct"] - 0.005)
         bms = self.vm.peripherals.get("bms0")
         if bms:
