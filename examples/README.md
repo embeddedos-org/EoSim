@@ -4,20 +4,29 @@ This directory contains example configurations for EoSim.
 
 ## Cluster Demos
 
-The `cluster-demo/` directory contains multi-node simulation examples:
+The `cluster-demo/` directory contains multi-node cluster definitions:
 
-- **`cluster.yml`** — IoT sensor-gateway cluster (3 nodes: 1 ARM64 gateway + 2 ARM MCU sensors)
-- **`automotive.yml`** — Automotive ECU cluster (3 nodes: gateway + body-controller + dashboard)
+- **`cluster.yml`** — IoT sensor-gateway cluster (3 nodes: an `arm64-linux` gateway and 2 `arm-mcu` sensors)
+- **`automotive.yml`** — Automotive ECU cluster (3 nodes: gateway, body controller and dashboard)
 
-### Running a Cluster Demo
+### Loading a Cluster Demo
 
-```bash
-# IoT sensor-gateway cluster
-eosim run --cluster examples/cluster-demo/cluster.yml
+The CLI has no cluster command: `eosim run --help` lists no `--cluster` option.
+Cluster files are read and checked through the Python API in
+[`eosim/core/cluster.py`](../eosim/core/cluster.py), which loads a definition
+and validates its node names and platform names. It does not start the nodes.
 
-# Automotive ECU cluster
-eosim run --cluster examples/cluster-demo/automotive.yml
+```python
+from eosim.core.cluster import Cluster
+from eosim.core.registry import PlatformRegistry
+
+known = {p.name: p for p in PlatformRegistry("eosim/platforms").all()}
+cluster = Cluster.from_yaml("examples/cluster-demo/cluster.yml")
+print(cluster.validate(known) or "OK")
 ```
+
+`automotive.yml` currently fails this check: its `gateway-ecu` node uses
+`arm64-eos`, which is not a platform in the registry.
 
 ## Creating Your Own Examples
 
