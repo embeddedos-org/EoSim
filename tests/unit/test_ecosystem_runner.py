@@ -313,7 +313,7 @@ class TestNestedComponents:
 
     detect_kinds looked only at the root, so eos-health (CMake firmware under
     firmware/build-system, a web app under apps/web), eos-aero (a web app four
-    levels down) and eCAD-Hardware-Products (pytest tests, no packaging file)
+    levels down) and ePhysicalAI-PCB-Hardware-Designs (pytest tests, no packaging file)
     all reported "unknown". The runner found no runner for that, skipped them,
     and the summary counted the skip alongside the passes. Three of nineteen
     repos were never tested by the tool whose job is to test them.

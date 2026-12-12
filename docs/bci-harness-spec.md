@@ -43,7 +43,7 @@ from a first-party read are labelled **UNVERIFIED** in place, not asserted.
 | eAI `bci/include/eai_bci/types.h` (master) | `EAI_BCI_MAX_CHANNELS 8`; `eai_bci_sample_t { float channels[8]; uint64_t timestamp_us; uint8_t quality; }`; `eai_bci_signal_t` 256-sample ring (`head`, `count`, `num_channels`, `sample_rate_hz`); `eai_bci_intent_t { label[64]; confidence; class_id; timestamp_us; }`; `EAI_BCI_MAX_CLASSES 8` | Stream and intent shapes (§1, §5) |
 | eAI `bci/include/eai_bci/api.h` (master) | `eai_bci_create/start/stop/poll`, `eai_bci_get_intent`, `eai_bci_get_signal`, `eai_bci_get_channel_count`, `eai_bci_get_sample_rate` | Decoder driving surface (§1) |
 | eAI `bci/include/eai_bci/decoder.h` (master) | Decoder types `EAI_BCI_DEC_THRESHOLD`, `EAI_BCI_DEC_FFT_BAND`, `EAI_BCI_DEC_SNN`, `EAI_BCI_DEC_TINYML`, `EAI_BCI_DEC_CUSTOM`; ops table (`init` / `decode` / `reset` / `shutdown`); `eai_bci_decoder_threshold_ops`, `eai_bci_decoder_snn_ops` | Decoder order (§1) |
-| eCAD-Hardware-Products `future_designs/eBCI-Lite/product_datasheet.md`, blob `5dcf5edb` (2,325 B) | nRF5340 BLE 5.3 MCU; ADS1299 8-channel 24-bit EEG front-end; 8× dry gold spring electrodes; BNO086 IMU; 600 mAh LiPo; concept status — "electrode placement + intent decoder TBD", "certifies nothing" | Headband the harness models |
+| ePhysicalAI-PCB-Hardware-Designs `future_designs/eBCI-Lite/product_datasheet.md`, blob `5dcf5edb` (2,325 B) | nRF5340 BLE 5.3 MCU; ADS1299 8-channel 24-bit EEG front-end; 8× dry gold spring electrodes; BNO086 IMU; 600 mAh LiPo; concept status — "electrode placement + intent decoder TBD", "certifies nothing" | Headband the harness models |
 | eNI #63 (merged 2026-11-19, closed) | `eni_eeg_connect()` accepts only `sim:<name>`, fails closed otherwise; impedance is NaN ("not measured"), never invented; filter is a real per-channel RBJ biquad chain (2nd-order HP/LP + notch Q=30); tone response measured at fs 256 Hz (low 0.5 / high 100 / notch 60 Hz); tests 13/13 EEG + 56/56 suite | Honesty precedent (§3, §4); the 256 Hz default (§1) |
 | EoSim master head `2186da02` (EoSim #148 merged) | `eosim/platforms/` holds `physiology-sim` (nearest sim) and `nrf5340` (headband MCU); `tests/simulation/` holds 1 file today (`test_emulation_simulation.py`) | Placement (§6) |
 
@@ -177,7 +177,7 @@ assertions throughout: **a test that cannot distinguish "no signal" from
 ## Unverified items (owed at implementation time)
 
 1. **TI ADS1299 datasheet itself was not read.** The source read for this
-   spec is the eBCI-Lite *concept* datasheet in eCAD-Hardware-Products, which
+   spec is the eBCI-Lite *concept* datasheet in ePhysicalAI-PCB-Hardware-Designs, which
    names the ADS1299 8-channel 24-bit front-end but is not TI's datasheet.
    ADS1299 electrical behaviour — input range, noise floor, CMRR, exact
    24-bit scaling — is **UNVERIFIED** and must be read from TI's datasheet

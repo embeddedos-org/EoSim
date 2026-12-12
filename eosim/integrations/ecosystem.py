@@ -200,7 +200,7 @@ def detect_kinds(path: str) -> list:
         kinds.append("node")
     if not kinds and _has_python_tests(path):
         # A repo can be a perfectly good pytest project with no packaging file.
-        # eCAD-Hardware-Products carries tests/test_rtl_models.py and no
+        # ePhysicalAI-PCB-Hardware-Designs carries tests/test_rtl_models.py and no
         # pyproject.toml, and test_python_repo() only ever needed a tests/
         # directory. Requiring pyproject.toml to notice that was the detector
         # asking for something the runner does not use.

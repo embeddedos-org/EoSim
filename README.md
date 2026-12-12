@@ -40,7 +40,7 @@ substitute for testing on real hardware, and nothing here is certified.
 ## Where it fits in EoS
 
 EoSim is development and CI tooling. The EoS organisation lists it with
-EoStudio and eCAD-Hardware-Products under engineering and hardware tools. Its
+EoStudio and ePhysicalAI-PCB-Hardware-Designs under engineering and hardware tools. Its
 role is simulation, emulation and HIL coordination for EoS targets, with results
 labelled as simulated rather than hardware-verified.
 
