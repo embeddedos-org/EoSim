@@ -55,6 +55,18 @@ class EnergySimulator:
             "scenario": "",
         }
 
+    def _set_grid(self, present: bool):
+        """The grid is there or it is not; mode and island_mode follow it.
+
+        They used to be written by the islanding scenario alone, and nothing
+        wrote them back: once islanded, the simulator reported ISLAND through
+        every later scenario, grid_sync included (#171).
+        """
+        self.state["island_mode"] = not present
+        self.state["mode"] = "GRID_TIE" if present else "ISLAND"
+        if not present:
+            self.state["grid_power_w"] = 0
+
     def load_scenario(self, name: str):
         if name not in self.SCENARIOS:
             return
@@ -62,10 +74,16 @@ class EnergySimulator:
         self._scenario_step = 0
         self.state["scenario"] = name
 
+        # Only two scenarios say anything about the grid: islanding takes it
+        # away and grid_sync is the reconnection. The others leave it as it
+        # is, so an islanded system stays islanded through, say, load
+        # shedding until grid_sync brings the grid back.
         if name == "islanding":
-            self.state["island_mode"] = True
-            self.state["mode"] = "ISLAND"
-        elif name == "load_shedding":
+            self._set_grid(False)
+        elif name == "grid_sync":
+            self._set_grid(True)
+
+        if name == "load_shedding":
             self.state["load_power_w"] = 3000
 
     def tick(self):
@@ -129,10 +147,6 @@ class EnergySimulator:
             bms = self.vm.peripherals.get("bms0")
             if bms:
                 bms.charging = cycle < 200
-
-        elif self.scenario == "islanding":
-            self.state["grid_power_w"] = 0
-            self.state["mode"] = "ISLAND"
 
         elif self.scenario == "load_shedding":
             max_load = self.SCENARIOS["load_shedding"]["max_load_w"]

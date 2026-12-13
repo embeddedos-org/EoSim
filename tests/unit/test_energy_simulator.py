@@ -71,3 +71,40 @@ def test_without_the_scenario_the_solar_surplus_decides(sim):
     for _ in range(10):
         sim.tick()
     assert bms.charging is True  # noon: solar > load
+
+
+# Island mode (#171): the grid is an input, and mode / island_mode follow it.
+# The grid_sync test is the one that fails without the fix; the other two pin
+# rules that also held before it (the island holds; other scenarios keep it).
+
+
+def test_islanding_enters_and_holds_island_mode(sim):
+    sim.load_scenario("islanding")
+    for _ in range(50):
+        sim.tick()
+        assert sim.state["mode"] == "ISLAND"
+        assert sim.state["island_mode"] is True
+
+
+def test_grid_sync_leaves_island_mode(sim):
+    sim.load_scenario("islanding")
+    for _ in range(50):
+        sim.tick()
+    sim.load_scenario("grid_sync")
+    assert sim.state["mode"] == "GRID_TIE"
+    assert sim.state["island_mode"] is False
+    for _ in range(50):
+        sim.tick()
+    assert sim.state["mode"] == "GRID_TIE"
+    assert sim.state["island_mode"] is False
+    assert "GRID_TIE" in sim.get_status_text()
+
+
+def test_a_scenario_that_says_nothing_about_the_grid_stays_islanded(sim):
+    sim.load_scenario("islanding")
+    sim.tick()
+    sim.load_scenario("load_shedding")
+    for _ in range(10):
+        sim.tick()
+    assert sim.state["mode"] == "ISLAND"
+    assert sim.state["island_mode"] is True
