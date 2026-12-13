@@ -50,6 +50,21 @@ class OilGasSimulator:
             self.scenario = name
             self._scenario_step = 0
             self.state["scenario"] = name
+            if name == "emergency_shutdown":
+                # The shutdown takes effect when it is requested, not one
+                # tick later: a scenario loaded straight after it must not
+                # get in first.
+                self._shut_down()
+
+    def _shut_down(self):
+        """Latch the emergency shutdown: valve closed, compressor stopped.
+
+        The latch holds until reset(). While it is set no scenario drives
+        the valve, the compressor or the pressure (#152).
+        """
+        self.state["esd_active"] = True
+        self.state["valve_position_pct"] = 0
+        self.state["compressor_rpm"] = 0
 
     def tick(self):
         self.tick_count += 1
@@ -66,6 +81,13 @@ class OilGasSimulator:
         )
 
     def _apply_scenario(self):
+        if self.state["esd_active"]:
+            # The shutdown latches until reset(). A scenario loaded after it
+            # is recorded in the state but changes nothing: before, it
+            # reopened the valve and restarted the compressor while
+            # esd_active still read True (#152).
+            self._shut_down()
+            return
         if not self.scenario:
             return
         if self.scenario == "pipeline_flow":
@@ -77,10 +99,6 @@ class OilGasSimulator:
             self.state["pressure_psi"] = min(3000, self.state["pressure_psi"] + 10)
         elif self.scenario == "pig_run":
             self.state["pipeline_integrity"] -= 0.01
-        elif self.scenario == "emergency_shutdown":
-            self.state["esd_active"] = True
-            self.state["valve_position_pct"] = 0
-            self.state["compressor_rpm"] = 0
         self._scenario_step += 1
 
     def get_state(self) -> dict:
