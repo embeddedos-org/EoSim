@@ -99,6 +99,10 @@ class OilGasSimulator:
             self.state["pressure_psi"] = min(3000, self.state["pressure_psi"] + 10)
         elif self.scenario == "pig_run":
             self.state["pipeline_integrity"] -= 0.01
+        elif self.scenario == "emergency_shutdown":
+            # Also here, not only at load: setup() after the load builds a
+            # fresh state, and the scenario still has to take effect.
+            self._shut_down()
         self._scenario_step += 1
 
     def get_state(self) -> dict:

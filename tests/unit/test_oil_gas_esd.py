@@ -100,3 +100,15 @@ def test_scenarios_still_run_when_no_shutdown_is_active(sim):
     assert sim.state["valve_position_pct"] == 80
     run(sim, "wellhead_control", 5)
     assert sim.state["pressure_psi"] > 2000
+
+
+def test_the_shutdown_takes_effect_when_setup_follows_the_load():
+    random.seed(1)
+    s = OilGasSimulator(FakeVM())
+    s.setup()
+    s.load_scenario("emergency_shutdown")
+    s.setup()  # a fresh state: esd_active is False again
+    for _ in range(3):
+        s.tick()
+    assert s.state["esd_active"] is True
+    assert s.state["valve_position_pct"] == 0
