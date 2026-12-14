@@ -25,6 +25,10 @@ class OilGasSimulator:
         self.state = {}
         self.scenario = ""
         self._scenario_step = 0
+        # The emergency-shutdown latch. Kept on the instance, not in the
+        # state dict: setup() rebuilds that dict, and the latch has to
+        # outlive it. Only reset() clears it.
+        self._esd_latched = False
 
     def setup(self):
         from eosim.engine.native.peripherals.composites import WatchdogTimer
@@ -44,6 +48,8 @@ class OilGasSimulator:
             "esd_active": False,
             "scenario": "",
         }
+        if self._esd_latched:
+            self._shut_down()
 
     def load_scenario(self, name):
         if name in self.SCENARIOS:
@@ -59,12 +65,15 @@ class OilGasSimulator:
     def _shut_down(self):
         """Latch the emergency shutdown: valve closed, compressor stopped.
 
-        The latch holds until reset(). While it is set no scenario drives
-        the valve, the compressor or the pressure (#152).
+        The latch holds until reset(), through setup() as well. While it
+        is set no scenario drives the valve, the compressor or the
+        pressure (#152).
         """
+        self._esd_latched = True
         self.state["esd_active"] = True
         self.state["valve_position_pct"] = 0
         self.state["compressor_rpm"] = 0
+        self.state["flow_rate_bpd"] = 0
 
     def tick(self):
         self.tick_count += 1
@@ -75,18 +84,27 @@ class OilGasSimulator:
         self.state["pressure_psi"] += random.gauss(0, 5)
         self.state["pressure_psi"] = max(0, min(3000, self.state["pressure_psi"]))
         self.state["temperature_c"] += random.gauss(0, 0.2)
-        self.state["flow_rate_bpd"] = self.state["valve_position_pct"] * 62.5 + random.gauss(0, 50)
+        flow_noise = random.gauss(0, 50)
+        if self.state["valve_position_pct"] > 0:
+            self.state["flow_rate_bpd"] = max(
+                0, self.state["valve_position_pct"] * 62.5 + flow_noise
+            )
+        else:
+            # A closed valve passes nothing: no noise around zero, and no
+            # negative flow next to esd_active.
+            self.state["flow_rate_bpd"] = 0
         self.state["gas_detection_ppm"] = max(
             0, self.state["gas_detection_ppm"] + random.gauss(0, 0.5)
         )
 
     def _apply_scenario(self):
-        if self.state["esd_active"]:
+        if self._esd_latched:
             # The shutdown latches until reset(). A scenario loaded after it
             # is recorded in the state but changes nothing: before, it
             # reopened the valve and restarted the compressor while
             # esd_active still read True (#152).
             self._shut_down()
+            self._scenario_step += 1
             return
         if not self.scenario:
             return
@@ -99,10 +117,6 @@ class OilGasSimulator:
             self.state["pressure_psi"] = min(3000, self.state["pressure_psi"] + 10)
         elif self.scenario == "pig_run":
             self.state["pipeline_integrity"] -= 0.01
-        elif self.scenario == "emergency_shutdown":
-            # Also here, not only at load: setup() after the load builds a
-            # fresh state, and the scenario still has to take effect.
-            self._shut_down()
         self._scenario_step += 1
 
     def get_state(self) -> dict:
@@ -120,3 +134,4 @@ class OilGasSimulator:
         self.state = {}
         self.scenario = ""
         self._scenario_step = 0
+        self._esd_latched = False
