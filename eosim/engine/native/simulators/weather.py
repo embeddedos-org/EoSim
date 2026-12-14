@@ -79,6 +79,26 @@ class WeatherSimulator:
             self.scenario = name
             self._scenario_step = 0
             self.state["scenario"] = name
+            self._apply_conditions(self.SCENARIOS[name])
+
+    def _apply_conditions(self, cfg):
+        """Set the station and anemometer to a scenario's fixed conditions.
+
+        tick() reads every value back from these peripherals, so a scenario
+        that only names its conditions in SCENARIOS changes nothing unless
+        they are written here. Keys a scenario does not name are left as
+        they are.
+        """
+        station = self.vm.peripherals.get("station")
+        if station and any(k in cfg for k in ("temp_c", "humidity", "pressure_hpa")):
+            station.set_conditions(
+                cfg.get("temp_c", station.temperature_c),
+                cfg.get("humidity", station.humidity_pct),
+                cfg.get("pressure_hpa", station.pressure_hpa),
+            )
+        anemometer = self.vm.peripherals.get("anemometer")
+        if anemometer and "wind_speed_mps" in cfg:
+            anemometer.set_wind(cfg["wind_speed_mps"], anemometer.wind_direction_deg)
 
     def tick(self):
         self.tick_count += 1

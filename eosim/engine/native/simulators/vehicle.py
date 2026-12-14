@@ -109,9 +109,13 @@ class VehicleSimulator:
             self._scenario_step = 0
             self.state["scenario"] = name
             cfg = self.SCENARIOS[name]
-            if "coolant_temp" in cfg:
-                tc = self.vm.peripherals.get("temp_coolant")
-                if tc:
+            tc = self.vm.peripherals.get("temp_coolant")
+            if tc:
+                # The coolant cools no further than where the scenario starts
+                # it, so the sensor's 0 C floor drops only for a colder start
+                # (cold_start's -10 C, or a coolant still cold from it).
+                tc.min_c = min(0, cfg.get("coolant_temp", tc.temperature))
+                if "coolant_temp" in cfg:
                     tc.set_value(cfg["coolant_temp"])
                     self.state["coolant_temp_c"] = cfg["coolant_temp"]
 

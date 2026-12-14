@@ -91,8 +91,14 @@ class ServoController(ActuatorBase):
         self.speed_limit = 60.0
         self.min_angle = 0.0
         self.max_angle = 180.0
+        self.holding = False
 
     def simulate_tick(self):
+        # A held servo does not advance, whoever wrote the target last (a
+        # simulator's set_target or firmware through write_reg). Targets are
+        # left as written; the holder decides what is commanded on release.
+        if self.holding:
+            return
         for i in range(self.channels):
             diff = self.targets[i] - self.positions[i]
             step = min(abs(diff), self.speed_limit * 0.01)

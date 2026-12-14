@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>EoSim v3.0.1 — World's Most Powerful Universal Simulation Platform</title>
-  <meta name="description" content="EoSim supersedes 250+ industry simulation tools across 20 domains: Virtualization, Robotics, Network, Aerospace, Automotive, AI/ML, IoT, Cybersecurity, Embedded, FPGA, and more. Production API at api.eosim.io.">
+  <title>EoSim v3.0.1 — Embedded Simulation and Test Platform for EoS</title>
+  <meta name="description" content="EoSim is a Python toolkit for simulating and testing embedded targets: a registry of 161 YAML platform definitions across 16 architectures, a CLI, QEMU and Renode launchers, Python domain simulators, an optional GUI and REST API, and an MCP server.">
   <meta name="keywords" content="simulation platform, QEMU, ROS, GNS3, CARLA, Gazebo, MuJoCo, digital twin, embedded, FPGA, robotics, network simulation, IoT, AI, aerospace, automotive, cybersecurity">
   <meta name="author" content="EoS Project">
   <meta name="robots" content="index, follow">
@@ -13,16 +13,16 @@
 
   <!-- Open Graph -->
   <meta property="og:type" content="website">
-  <meta property="og:title" content="EoSim v3.0.1 — World's Most Powerful Universal Simulation Platform">
-  <meta property="og:description" content="Supersedes 250+ industry tools across 20 simulation domains. Production API at api.eosim.io. 150+ platforms, 40 domains, 26 architectures.">
+  <meta property="og:title" content="EoSim v3.0.1 — Embedded Simulation and Test Platform for EoS">
+  <meta property="og:description" content="Python toolkit for simulating and testing embedded targets. 161 platform definitions, 16 architectures, QEMU and Renode launchers, 53 domain simulator types, MCP server.">
   <meta property="og:url" content="https://embeddedos-org.github.io/EoSim/">
   <meta property="og:site_name" content="EoSim">
   <meta property="og:image" content="https://embeddedos-org.github.io/EoSim/og-image.png">
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="EoSim v3.0.1 — World's Most Powerful Universal Simulation Platform">
-  <meta name="twitter:description" content="Supersedes 250+ industry tools across 20 simulation domains.">
+  <meta name="twitter:title" content="EoSim v3.0.1 — Embedded Simulation and Test Platform for EoS">
+  <meta name="twitter:description" content="Python toolkit for simulating and testing embedded targets. 161 platform definitions across 16 architectures.">
   <meta name="twitter:image" content="https://embeddedos-org.github.io/EoSim/og-image.png">
 
   <!-- JSON-LD Structured Data -->
@@ -32,7 +32,7 @@
     "@type": "SoftwareApplication",
     "name": "EoSim",
     "version": "3.0.1",
-    "description": "World's most powerful universal simulation platform. Supersedes 250+ industry tools across 20 simulation domains.",
+    "description": "Python toolkit for simulating and testing embedded targets. 161 platform definitions across 16 architectures.",
     "url": "https://embeddedos-org.github.io/EoSim/",
     "applicationCategory": "DeveloperApplication",
     "operatingSystem": "Linux, macOS, Windows",
@@ -174,21 +174,21 @@
   <!-- Hero -->
   <section class="hero">
     <div class="hero-badges">
-      <span class="badge badge-red">250+ Tools Superseded</span>
-      <span class="badge badge-blue">20 Simulation Domains</span>
-      <span class="badge badge-green">1,612 Tests Passing</span>
-      <span class="badge badge-orange">10 Languages</span>
-      <span class="badge badge-purple">Production Ready</span>
+      <span class="badge badge-red">161 Platform Definitions</span>
+      <span class="badge badge-blue">16 Architectures</span>
+      <span class="badge badge-green">8 MCP Tools</span>
+      <span class="badge badge-orange">10 Locale Files</span>
+      <span class="badge badge-purple">Beta</span>
     </div>
     <h1>EoSim</h1>
-    <div class="hero-version">v3.0.1 — Production Release</div>
+    <div class="hero-version">v3.0.1</div>
     <p class="hero-subtitle">
-      The world's most powerful universal simulation platform. One platform to replace
-      QEMU, GNS3, ROS, Gazebo, CARLA, MuJoCo, Metasploit, Unity, Docker, and 240+ more.
+      A Python toolkit for simulating and testing embedded targets before (or alongside)
+      real hardware. Simulation results are not a substitute for hardware testing.
     </p>
     <div class="hero-buttons">
       <a href="https://github.com/embeddedos-org/EoSim" class="btn btn-primary" target="_blank">Star on GitHub</a>
-      <a href="https://api.eosim.io/docs" class="btn btn-blue" target="_blank">API Explorer</a>
+      <a href="#api" class="btn btn-blue">REST API</a>
       <a href="#quickstart" class="btn btn-outline">Quick Start</a>
     </div>
   </section>
@@ -196,21 +196,21 @@
   <!-- Stats -->
   <div class="stats-bar">
     <div class="stats-inner">
-      <div><div class="stat-num">250+</div><div class="stat-label">Tools Superseded</div></div>
-      <div><div class="stat-num">20</div><div class="stat-label">Simulation Domains</div></div>
-      <div><div class="stat-num">150+</div><div class="stat-label">Platforms</div></div>
-      <div><div class="stat-num">26</div><div class="stat-label">Architectures</div></div>
-      <div><div class="stat-num">1,612</div><div class="stat-label">Tests Passing</div></div>
-      <div><div class="stat-num">10</div><div class="stat-label">Languages</div></div>
-      <div><div class="stat-num">75%</div><div class="stat-label">Code Coverage</div></div>
+      <div><div class="stat-num">161</div><div class="stat-label">Platform Definitions</div></div>
+      <div><div class="stat-num">16</div><div class="stat-label">Architectures</div></div>
+      <div><div class="stat-num">53</div><div class="stat-label">Simulator Types</div></div>
+      <div><div class="stat-num">79</div><div class="stat-label">Product Templates</div></div>
+      <div><div class="stat-num">33</div><div class="stat-label">GUI Renderers</div></div>
+      <div><div class="stat-num">8</div><div class="stat-label">MCP Tools</div></div>
+      <div><div class="stat-num">10</div><div class="stat-label">Locale Files</div></div>
       <div><div class="stat-num">MIT</div><div class="stat-label">License</div></div>
     </div>
   </div>
 
-  <!-- 20 Simulation Domains -->
+  <!-- Related tool categories -->
   <section class="section" id="domains">
-    <h2 class="section-title">20 Simulation Domains</h2>
-    <p class="section-subtitle">One platform to rule them all — superseding every major simulator in every category.</p>
+    <h2 class="section-title">Related Tool Categories</h2>
+    <p class="section-subtitle">Categories of established tools, listed for reference. EoSim does not replace these tools, and many of these areas have no EoSim support; see the README for what is implemented.</p>
     <div class="domain-grid">
 
       <div class="domain-card">
@@ -399,14 +399,14 @@
   <!-- API Reference -->
   <div class="section-alt">
     <div class="section-inner" id="api">
-      <h2 class="section-title">Production API</h2>
-      <p class="section-subtitle">RESTful API with WebSocket support. Full OpenAPI spec at <a href="https://api.eosim.io/docs" target="_blank">api.eosim.io/docs</a></p>
+      <h2 class="section-title">REST API</h2>
+      <p class="section-subtitle">Optional REST API, started locally with <code>eosim api</code> (needs the <code>api</code> extra: FastAPI + Uvicorn). Interactive docs are served at <code>/docs</code>.</p>
       <div class="api-box">
-        <div class="api-url">Base URL: https://api.eosim.io</div>
+        <div class="api-url">Base URL: http://localhost:8080 (default for <code>eosim api</code>)</div>
         <div class="endpoint"><span class="method get">GET</span><span class="path">/health</span><span class="desc">Liveness / readiness probe</span></div>
         <div class="endpoint"><span class="method get">GET</span><span class="path">/api/v1/version</span><span class="desc">Version info</span></div>
-        <div class="endpoint"><span class="method get">GET</span><span class="path">/api/v1/platforms</span><span class="desc">List 150+ simulation platforms</span></div>
-        <div class="endpoint"><span class="method get">GET</span><span class="path">/api/v1/domains</span><span class="desc">List 20 simulation domains</span></div>
+        <div class="endpoint"><span class="method get">GET</span><span class="path">/api/v1/platforms</span><span class="desc">List simulation platforms</span></div>
+        <div class="endpoint"><span class="method get">GET</span><span class="path">/api/v1/domains</span><span class="desc">List simulation domains</span></div>
         <div class="endpoint"><span class="method get">GET</span><span class="path">/api/v1/simulators</span><span class="desc">List available simulators</span></div>
         <div class="endpoint"><span class="method get">GET</span><span class="path">/api/v1/simulations</span><span class="desc">List active simulations</span></div>
         <div class="endpoint"><span class="method post">POST</span><span class="path">/api/v1/simulations/{name}/tick</span><span class="desc">Advance simulation</span></div>
@@ -415,49 +415,43 @@
         <div class="endpoint"><span class="method get">GET</span><span class="path">/docs</span><span class="desc">Swagger UI (interactive)</span></div>
         <div class="endpoint"><span class="method get">GET</span><span class="path">/redoc</span><span class="desc">ReDoc API reference</span></div>
       </div>
-      <br>
-      <p style="color: var(--text2); font-size: 0.9rem;">
-        Regional endpoints: <code>https://eu.api.eosim.io</code> (Europe) &nbsp;|&nbsp;
-        <code>https://ap.api.eosim.io</code> (Asia-Pacific) &nbsp;|&nbsp;
-        WebSocket: <code>wss://api.eosim.io</code>
-      </p>
     </div>
   </div>
 
   <!-- Quick Start -->
   <section class="section" id="quickstart">
     <h2 class="section-title">Quick Start</h2>
-    <p class="section-subtitle">Get running in under 60 seconds</p>
+    <p class="section-subtitle">Install and try the CLI</p>
     <div class="install-box">
       <div class="comment"># Install EoSim</div>
-      <div class="cmd">pip install embeddedos-eosim</div>
+      <div class="cmd">pip install git+https://github.com/embeddedos-org/EoSim.git</div>
       <br>
-      <div class="comment"># List all 150+ platforms</div>
+      <div class="comment"># List all platforms</div>
       <div class="cmd">eosim list</div>
       <br>
       <div class="comment"># Run a simulation</div>
       <div class="cmd">eosim run stm32f4</div>
       <br>
-      <div class="comment"># Start the API server (connects to api.eosim.io)</div>
+      <div class="comment"># Start the REST API server locally (needs the api extra)</div>
       <div class="cmd">eosim api --host 0.0.0.0 --port 8080</div>
       <br>
-      <div class="comment"># Docker (production)</div>
-      <div class="cmd">docker run -p 8080:8080 ghcr.io/embeddedos-org/eosim:3.0.1</div>
+      <div class="comment"># Docker (image entrypoint is the eosim CLI)</div>
+      <div class="cmd">docker run --rm ghcr.io/embeddedos-org/eosim:3.0.1 list</div>
     </div>
   </section>
 
   <!-- i18n Languages -->
   <div class="section-alt">
     <div class="section-inner">
-      <h2 class="section-title">10 Languages Supported</h2>
-      <p class="section-subtitle">Full internationalization with RTL support for Arabic.</p>
+      <h2 class="section-title">10 Locale Files</h2>
+      <p class="section-subtitle">Translation files under <code>eosim/i18n/locales/</code>.</p>
       <div class="lang-grid">
         <div class="lang-chip"><span class="flag">🇺🇸</span> English (en)</div>
         <div class="lang-chip"><span class="flag">🇪🇸</span> Español (es)</div>
         <div class="lang-chip"><span class="flag">🇨🇳</span> 中文 (zh)</div>
         <div class="lang-chip"><span class="flag">🇮🇳</span> हिन्दी (hi)</div>
         <div class="lang-chip"><span class="flag">🇫🇷</span> Français (fr)</div>
-        <div class="lang-chip"><span class="flag">🇸🇦</span> العربية (ar) ← RTL</div>
+        <div class="lang-chip"><span class="flag">🇸🇦</span> العربية (ar)</div>
         <div class="lang-chip"><span class="flag">🇧🇷</span> Português (pt)</div>
         <div class="lang-chip"><span class="flag">🇩🇪</span> Deutsch (de)</div>
         <div class="lang-chip"><span class="flag">🇯🇵</span> 日本語 (ja)</div>
@@ -471,7 +465,7 @@
     <div class="footer-inner">
       <div class="footer-grid">
         <a href="https://github.com/embeddedos-org/EoSim">GitHub</a>
-        <a href="https://api.eosim.io/docs" target="_blank">API Docs</a>
+        <a href="#api">API Docs</a>
         <a href="https://docs.eosim.io" target="_blank">Documentation</a>
         <a href="https://status.eosim.io" target="_blank">Status</a>
         <a href="https://github.com/embeddedos-org/EoSim/blob/master/CHANGELOG.md">Changelog</a>
@@ -482,7 +476,6 @@
       </div>
       <div class="footer-bottom">
         &copy; 2026 EoS Project — EoSim v3.0.1 — Open-source under MIT License.<br>
-        Production API: <a href="https://api.eosim.io">api.eosim.io</a> &nbsp;|&nbsp;
         Docs: <a href="https://docs.eosim.io">docs.eosim.io</a> &nbsp;|&nbsp;
         Status: <a href="https://status.eosim.io">status.eosim.io</a>
       </div>

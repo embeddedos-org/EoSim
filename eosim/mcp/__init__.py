@@ -3,12 +3,14 @@
 
 Exposes EoSim's platform registry and simulation launch as MCP tools over
 JSON-RPC 2.0 on stdio, per the MCP spec (rev 2026-07-28). This lets coding
-agents drive simulations directly: list platforms, launch a sim, and (soon)
-poke peripherals — verifying against ground truth instead of hallucinating.
+agents drive simulations directly: list platforms, launch, build and flash
+(dry-run by default), check status, read console output, queue GPIO changes and
+summarize recorded packet captures.
 
-Shipped tools: ``list_platforms``, ``sim_launch``.
-Roadmap: ``sim_build``, ``sim_flash``, ``console_tail``, ``gpio_poke``,
-``i2c_poke``, ``spi_poke``.
+Shipped tools (8, as returned by ``tools/list``): ``list_platforms``,
+``sim_launch``, ``sim_build``, ``sim_flash``, ``sim_status``, ``console_tail``,
+``gpio_poke``, ``net_capture``.
+Not implemented: ``i2c_poke``, ``spi_poke``.
 """
 
 from eosim.mcp.server import McpServer, main

@@ -1,0 +1,14 @@
+name: bci
+display_name: BCI Harness (eBCI-Lite)
+arch: arm
+engine: eosim
+class: wearable
+# Schema note: VALID_DOMAINS has no "bioelectronics"; physiology is the
+# nearest valid domain (same as physiology-sim). The headband itself is a
+# wearable; the harness code lives in eosim/engine/native/simulators/bci.py.
+domain: physiology
+modeling: continuous
+runtime:
+  memory_mb: 256
+  headless: true
+  uart: sysbus.uart0

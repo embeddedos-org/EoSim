@@ -58,7 +58,7 @@ eosim/
 │   ├── tk_app.py         # Main application window
 │   ├── simulator_app.py  # Simulator control interface
 │   ├── product_templates.py  # Product-type rendering configs
-│   ├── renderers/        # 14 domain-specific 3D renderers
+│   ├── renderers/        # 33 renderers (32 domain + 1 generic)
 │   └── widgets/          # CPU panel, GPIO, UART terminal, memory view, etc.
 ├── integrations/     # External tool bridges
 │   ├── eos_runner.py     # EoS build/test integration

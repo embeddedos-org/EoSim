@@ -220,10 +220,17 @@ links:
       baud: 115200
 ```
 
-Run with:
+The CLI has no cluster command (`eosim run` has no `--cluster` option). Load and
+check a cluster file through the Python API in `eosim/core/cluster.py`, which
+validates node names and platform names. It does not start the nodes.
 
-```bash
-eosim run --cluster my-cluster.yml
+```python
+from eosim.core.cluster import Cluster
+from eosim.core.registry import PlatformRegistry
+
+known = {p.name: p for p in PlatformRegistry("eosim/platforms").all()}
+cluster = Cluster.from_yaml("my-cluster.yml")
+print(cluster.validate(known) or "OK")
 ```
 
-See `examples/cluster-demo/` for working examples.
+See `examples/cluster-demo/` and `examples/README.md` for example files.
