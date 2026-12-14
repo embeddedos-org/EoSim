@@ -349,31 +349,37 @@ class TestCLIListCSVQuoting:
         domain='iot',
     )
 
-    def _invoke_csv(self):
+    def _csv_text(self):
+        """The exact text the command hands to click.echo.
+
+        Deliberately captured *before* any stdout layer. Neither
+        ``result.output`` nor ``result.stdout_bytes`` can be used here:
+
+        * ``Result.stdout`` ends in ``.replace("\\r\\n", "\\n")``, which erases
+          the row terminator entirely.
+        * ``stdout_bytes`` is the wrong side of the boundary. CliRunner wraps
+          its buffer in a ``TextIOWrapper`` with the default ``newline=None``,
+          so on Windows the "\\n" -> os.linesep translation has *already*
+          happened by the time the bytes are captured. A test that emulates
+          that translation itself therefore applies it twice on Windows and
+          fails on correct output.
+
+        What this command controls is the string it emits. That is what gets
+        asserted.
+        """
         from eosim.cli.main import cli
         reg = MagicMock()
         reg.filter.return_value = [self.HOSTILE]
-        with patch('eosim.cli.main._load_registry', return_value=reg):
+        chunks = []
+        with patch('eosim.cli.main._load_registry', return_value=reg), \
+                patch('click.echo', side_effect=lambda msg='', **kw: chunks.append(msg)):
             result = CliRunner().invoke(cli, ['list', '--format', 'csv'])
-        assert result.exit_code == 0, result.output
-        return result
-
-    def _run_csv(self):
-        return self._invoke_csv().output
-
-    def _run_csv_bytes(self):
-        """The bytes the command actually wrote.
-
-        Not ``result.output``: click's ``Result.stdout`` ends in
-        ``.replace("\\r\\n", "\\n")``, which erases exactly the defect the
-        Windows test is about. Reverting the fix still passed through
-        ``result.output``.
-        """
-        return self._invoke_csv().stdout_bytes
+        assert result.exit_code == 0, result.exception
+        return ''.join(chunks)
 
     def test_special_characters_survive_a_csv_round_trip(self):
         """A comma, a quote and a newline must come back out unchanged."""
-        rows = list(csv.reader(io.StringIO(self._run_csv(), newline='')))
+        rows = list(csv.reader(io.StringIO(self._csv_text(), newline='')))
         assert rows[0] == ['name', 'arch', 'engine', 'vendor', 'class', 'soc', 'domain']
         assert len(rows) == 2, rows
         assert rows[1] == [
@@ -386,23 +392,24 @@ class TestCLIListCSVQuoting:
             self.HOSTILE.domain,
         ]
 
-    def test_rows_survive_windows_stdout_newline_translation(self):
+    def test_rows_end_with_lf_so_stdout_adds_the_cr_once(self):
         """No blank records once text-mode stdout turns \\n into \\r\\n.
 
-        csv.writer's default terminator is already "\\r\\n"; written through a
-        translating stdout that becomes "\\r\\r\\n" and every real row is
-        followed by a blank record. Emitting "\\n" and letting stdout add the
-        "\\r" yields exactly one RFC 4180 "\\r\\n".
+        csv.writer's default terminator is already "\\r\\n". Written through a
+        translating stdout that becomes "\\r\\r\\n", and a CSV reader sees a
+        blank record after every real one. Emitting "\\n" and letting stdout
+        add the "\\r" yields exactly one RFC 4180 "\\r\\n".
         """
-        emitted = self._run_csv_bytes()
-        assert b"\r" not in emitted, emitted
+        text = self._csv_text()
+        assert '\r' not in text, repr(text)
 
         raw = io.BytesIO()
-        tw = io.TextIOWrapper(raw, newline="\r\n", encoding="utf-8")
-        tw.write(emitted.decode("utf-8"))
+        tw = io.TextIOWrapper(raw, newline='\r\n', encoding='utf-8')
+        tw.write(text)
         tw.flush()
         on_the_wire = raw.getvalue()
-        assert b"\r\r\n" not in on_the_wire, on_the_wire
-        rows = list(csv.reader(io.StringIO(on_the_wire.decode("utf-8"), newline="")))
+
+        assert b'\r\r\n' not in on_the_wire, on_the_wire
+        rows = list(csv.reader(io.StringIO(on_the_wire.decode('utf-8'), newline='')))
         assert [] not in rows, rows
         assert len(rows) == 2, rows
