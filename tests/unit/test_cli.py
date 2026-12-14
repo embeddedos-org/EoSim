@@ -1,5 +1,8 @@
 # SPDX-License-Identifier: MIT
 """Unit tests for CLI commands using Click's CliRunner."""
+import csv
+import io
+from types import SimpleNamespace
 from unittest.mock import patch, MagicMock
 from click.testing import CliRunner
 
@@ -284,3 +287,81 @@ class TestCLIArtifact:
         result = runner.invoke(cli, ['artifact', 'esp32', '--output', str(tmp_path)])
         assert result.exit_code == 0
         assert 'Artifacts exported' in result.output
+
+
+class TestCLIListCSVQuoting:
+    """Regression tests for the CSV platform listing (#129).
+
+    The listing used to build rows by joining fields with commas, so a field
+    containing a comma, a quote or a newline broke the row structure. These
+    pin the two halves of the fix: RFC 4180 quoting, and a row terminator
+    that survives Windows stdout newline translation.
+    """
+
+    HOSTILE = SimpleNamespace(
+        name='esp32,rev3',
+        arch='say "hi"',
+        engine='line1\nline2',
+        vendor='Espressif, Inc.',
+        platform_class='mcu',
+        soc='esp32',
+        domain='iot',
+    )
+
+    def _invoke_csv(self):
+        from eosim.cli.main import cli
+        reg = MagicMock()
+        reg.filter.return_value = [self.HOSTILE]
+        with patch('eosim.cli.main._load_registry', return_value=reg):
+            result = CliRunner().invoke(cli, ['list', '--format', 'csv'])
+        assert result.exit_code == 0, result.output
+        return result
+
+    def _run_csv(self):
+        return self._invoke_csv().output
+
+    def _run_csv_bytes(self):
+        """The bytes the command actually wrote.
+
+        Not ``result.output``: click's ``Result.stdout`` ends in
+        ``.replace("\\r\\n", "\\n")``, which erases exactly the defect the
+        Windows test is about. Reverting the fix still passed through
+        ``result.output``.
+        """
+        return self._invoke_csv().stdout_bytes
+
+    def test_special_characters_survive_a_csv_round_trip(self):
+        """A comma, a quote and a newline must come back out unchanged."""
+        rows = list(csv.reader(io.StringIO(self._run_csv(), newline='')))
+        assert rows[0] == ['name', 'arch', 'engine', 'vendor', 'class', 'soc', 'domain']
+        assert len(rows) == 2, rows
+        assert rows[1] == [
+            self.HOSTILE.name,
+            self.HOSTILE.arch,
+            self.HOSTILE.engine,
+            self.HOSTILE.vendor,
+            self.HOSTILE.platform_class,
+            self.HOSTILE.soc,
+            self.HOSTILE.domain,
+        ]
+
+    def test_rows_survive_windows_stdout_newline_translation(self):
+        """No blank records once text-mode stdout turns \\n into \\r\\n.
+
+        csv.writer's default terminator is already "\\r\\n"; written through a
+        translating stdout that becomes "\\r\\r\\n" and every real row is
+        followed by a blank record. Emitting "\\n" and letting stdout add the
+        "\\r" yields exactly one RFC 4180 "\\r\\n".
+        """
+        emitted = self._run_csv_bytes()
+        assert b"\r" not in emitted, emitted
+
+        raw = io.BytesIO()
+        tw = io.TextIOWrapper(raw, newline="\r\n", encoding="utf-8")
+        tw.write(emitted.decode("utf-8"))
+        tw.flush()
+        on_the_wire = raw.getvalue()
+        assert b"\r\r\n" not in on_the_wire, on_the_wire
+        rows = list(csv.reader(io.StringIO(on_the_wire.decode("utf-8"), newline="")))
+        assert [] not in rows, rows
+        assert len(rows) == 2, rows
