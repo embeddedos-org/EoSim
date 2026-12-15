@@ -1,25 +1,125 @@
 name: CI
 
+# Every push and pull-request check for this repository: lint, unit tests,
+# coverage, platform validation, simulator smoke tests, the docs and package
+# builds, the pull-request quick checks, the server.json validation, and the
+# workflow guard. governance/workflows.json in embeddedos-org/.github limits
+# this repository to a fixed set of workflow files; add a job to an existing
+# file instead of adding a file.
+#
+# Pull requests get CI/CD only after review. On a pull request only the
+# workflow guard runs until the pull request has an approving review from a
+# maintainer or a trusted review bot (reusable-approval-gate.yml in
+# embeddedos-org/.github); the approval itself (pull_request_review) then
+# starts the CI/CD jobs, and later pushes to an approved pull request run them
+# again. Push and workflow_dispatch runs are not gated.
+#
+# This file merges the old ci.yml, pr-check.yml and server-json.yml. Each job
+# keeps the events it had:
+#   lint ... ci-summary (old ci.yml): push to master, main or develop, pull
+#     requests into master or main, workflow_dispatch.
+#   quick-check, coverage-gate, smoke (old pr-check.yml): pull requests into
+#     master or main.
+#   server-json (old server-json.yml): push to master and pull requests into
+#     any branch, both only when server.json, pyproject.toml or this file
+#     changed (the 'changes' job).
+# pull_request_review has no branch filter, so every job checks the base
+# branch itself through github.event.pull_request.base.ref (github.base_ref is
+# empty on review events).
+#
+# The three source files had different permissions and concurrency, so each
+# job carries its own: the old ci.yml jobs keep the old ci.yml permissions and
+# a per-job form of its `ci-<ref>` group (cancel-in-progress), the old
+# pr-check.yml jobs likewise with its `<workflow>-<ref>` group, and
+# server-json keeps contents: read and no concurrency. A matrix job's group
+# includes the matrix values so its legs do not cancel each other.
 on:
   push:
     branches: [master, main, develop]
   pull_request:
-    branches: [master, main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  pull_request_review:
+    types: [submitted]
   workflow_dispatch:
 
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
-
-permissions:
-  contents: read
-  checks: write
-  pull-requests: write
-
 jobs:
+  # CI/CD gate: 'true' for every non-pull-request event, and for a pull
+  # request with an approving review (scripts/check_pr_approval.py in
+  # embeddedos-org/.github).
+  approval:
+    if: github.event_name != 'pull_request_review' || github.event.review.state == 'approved'
+    # The gate reads the pull request's reviews; a called workflow cannot
+    # have more permissions than its caller grants.
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: embeddedos-org/.github/.github/workflows/reusable-approval-gate.yml@master
+
+  # Path filters for the jobs below. A workflow has one `paths:` list, so
+  # per-job filters are computed here from the commit range instead.
+  # Pushes with no usable `before` commit, and manual runs, select every job.
+  changes:
+    name: Detect changed paths
+    needs: approval
+    if: needs.approval.outputs.approved == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      server_json: ${{ steps.diff.outputs.server_json }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          all=false
+          case "$EVENT" in
+            pull_request|pull_request_review) range="HEAD^1..HEAD" ;;
+            push)
+              if [[ "$BEFORE" =~ ^0+$ ]] || ! git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+                all=true
+              else
+                range="$BEFORE..$GITHUB_SHA"
+              fi ;;
+            *) all=true ;;
+          esac
+          changed() {
+            if $all; then echo true; return; fi
+            if [ -n "$(git diff --name-only "$range" -- "$@")" ]; then echo true; else echo false; fi
+          }
+          {
+            echo "server_json=$(changed server.json pyproject.toml .github/workflows/ci.yml)"
+          } | tee -a "$GITHUB_OUTPUT"
+
+  # Runs on every pull request, approved or not, and every push; not again
+  # for a review. Fails when .github/workflows/ holds a file that
+  # governance/workflows.json does not allow.
+  workflow-guard:
+    permissions:
+      contents: read
+    uses: embeddedos-org/.github/.github/workflows/reusable-workflow-guard.yml@master
+
   # ─── Lint & Format ──────────────────────────────────────────────────
   lint:
     name: Lint & Format
+    needs: approval
+    if: >-
+      needs.approval.outputs.approved == 'true'
+      && (github.event.pull_request == null || contains(fromJSON('["master","main"]'), github.event.pull_request.base.ref))
+    permissions:
+      contents: read
+      checks: write
+      pull-requests: write
+    concurrency:
+      group: ci-${{ github.ref }}-lint${{ github.event_name == 'pull_request_review' && github.event.review.state != 'approved' && format('-review-{0}', github.run_id) || '' }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -36,8 +136,18 @@ jobs:
   # ─── Unit Tests (multi-Python) ──────────────────────────────────────
   test:
     name: Test (${{ matrix.os }} / Python ${{ matrix.python-version }})
+    needs: [approval, lint]
+    if: >-
+      needs.approval.outputs.approved == 'true'
+      && (github.event.pull_request == null || contains(fromJSON('["master","main"]'), github.event.pull_request.base.ref))
+    permissions:
+      contents: read
+      checks: write
+      pull-requests: write
+    concurrency:
+      group: ci-${{ github.ref }}-test-${{ matrix.os }}-${{ matrix.python-version }}${{ github.event_name == 'pull_request_review' && github.event.review.state != 'approved' && format('-review-{0}', github.run_id) || '' }}
+      cancel-in-progress: true
     runs-on: ${{ matrix.os }}
-    needs: lint
     strategy:
       fail-fast: false
       matrix:
@@ -62,8 +172,18 @@ jobs:
   # ─── Code Coverage ─────────────────────────────────────────────────
   coverage:
     name: Code Coverage
+    needs: [approval, lint]
+    if: >-
+      needs.approval.outputs.approved == 'true'
+      && (github.event.pull_request == null || contains(fromJSON('["master","main"]'), github.event.pull_request.base.ref))
+    permissions:
+      contents: read
+      checks: write
+      pull-requests: write
+    concurrency:
+      group: ci-${{ github.ref }}-coverage${{ github.event_name == 'pull_request_review' && github.event.review.state != 'approved' && format('-review-{0}', github.run_id) || '' }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
-    needs: lint
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v5
@@ -97,6 +217,17 @@ jobs:
   # ─── Platform Validation ───────────────────────────────────────────
   validate-platforms:
     name: Validate Platforms
+    needs: approval
+    if: >-
+      needs.approval.outputs.approved == 'true'
+      && (github.event.pull_request == null || contains(fromJSON('["master","main"]'), github.event.pull_request.base.ref))
+    permissions:
+      contents: read
+      checks: write
+      pull-requests: write
+    concurrency:
+      group: ci-${{ github.ref }}-validate-platforms${{ github.event_name == 'pull_request_review' && github.event.review.state != 'approved' && format('-review-{0}', github.run_id) || '' }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -127,8 +258,18 @@ jobs:
   # ─── Simulator Smoke Test ──────────────────────────────────────────
   simulator-smoke:
     name: Simulator Smoke Test
+    needs: [approval, lint]
+    if: >-
+      needs.approval.outputs.approved == 'true'
+      && (github.event.pull_request == null || contains(fromJSON('["master","main"]'), github.event.pull_request.base.ref))
+    permissions:
+      contents: read
+      checks: write
+      pull-requests: write
+    concurrency:
+      group: ci-${{ github.ref }}-simulator-smoke${{ github.event_name == 'pull_request_review' && github.event.review.state != 'approved' && format('-review-{0}', github.run_id) || '' }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
-    needs: lint
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v5
@@ -172,8 +313,18 @@ jobs:
   # ─── Documentation Build ───────────────────────────────────────────
   docs:
     name: Build Documentation
+    needs: [approval, lint]
+    if: >-
+      needs.approval.outputs.approved == 'true'
+      && (github.event.pull_request == null || contains(fromJSON('["master","main"]'), github.event.pull_request.base.ref))
+    permissions:
+      contents: read
+      checks: write
+      pull-requests: write
+    concurrency:
+      group: ci-${{ github.ref }}-docs${{ github.event_name == 'pull_request_review' && github.event.review.state != 'approved' && format('-review-{0}', github.run_id) || '' }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
-    needs: lint
     steps:
       - uses: actions/checkout@v7
       - name: Install Doxygen
@@ -193,6 +344,17 @@ jobs:
   # ─── Security Scan ─────────────────────────────────────────────────
   security:
     name: Security Scan
+    needs: approval
+    if: >-
+      needs.approval.outputs.approved == 'true'
+      && (github.event.pull_request == null || contains(fromJSON('["master","main"]'), github.event.pull_request.base.ref))
+    permissions:
+      contents: read
+      checks: write
+      pull-requests: write
+    concurrency:
+      group: ci-${{ github.ref }}-security${{ github.event_name == 'pull_request_review' && github.event.review.state != 'approved' && format('-review-{0}', github.run_id) || '' }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -213,8 +375,18 @@ jobs:
   # ─── Package Build ─────────────────────────────────────────────────
   build:
     name: Build Package
+    needs: [approval, test, coverage, validate-platforms, simulator-smoke]
+    if: >-
+      needs.approval.outputs.approved == 'true'
+      && (github.event.pull_request == null || contains(fromJSON('["master","main"]'), github.event.pull_request.base.ref))
+    permissions:
+      contents: read
+      checks: write
+      pull-requests: write
+    concurrency:
+      group: ci-${{ github.ref }}-build${{ github.event_name == 'pull_request_review' && github.event.review.state != 'approved' && format('-review-{0}', github.run_id) || '' }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
-    needs: [test, coverage, validate-platforms, simulator-smoke]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v5
@@ -241,9 +413,19 @@ jobs:
   # ─── CI Summary ────────────────────────────────────────────────────
   ci-summary:
     name: CI Summary
+    needs: [approval, lint, test, coverage, validate-platforms, simulator-smoke, docs, security, build]
+    if: >-
+      always()
+      && needs.approval.outputs.approved == 'true'
+      && (github.event.pull_request == null || contains(fromJSON('["master","main"]'), github.event.pull_request.base.ref))
+    permissions:
+      contents: read
+      checks: write
+      pull-requests: write
+    concurrency:
+      group: ci-${{ github.ref }}-ci-summary${{ github.event_name == 'pull_request_review' && github.event.review.state != 'approved' && format('-review-{0}', github.run_id) || '' }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
-    needs: [lint, test, coverage, validate-platforms, simulator-smoke, docs, security, build]
-    if: always()
     steps:
       - name: Summary
         run: |
@@ -292,3 +474,141 @@ jobs:
             exit 1
           fi
           echo "All jobs succeeded."
+
+  # Was pr-check.yml (quick-check, coverage-gate, smoke).
+  # ─── Quick Checks ──────────────────────────────────────────────────
+  quick-check:
+    name: Quick Checks
+    needs: approval
+    if: >-
+      needs.approval.outputs.approved == 'true'
+      && contains(fromJSON('["pull_request","pull_request_review"]'), github.event_name)
+      && contains(fromJSON('["master","main"]'), github.event.pull_request.base.ref)
+    permissions:
+      contents: read
+      checks: write
+      pull-requests: write
+    concurrency:
+      group: pr-check-${{ github.ref }}-quick-check${{ github.event_name == 'pull_request_review' && github.event.review.state != 'approved' && format('-review-{0}', github.run_id) || '' }}
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -e ".[dev]"
+      - name: Lint
+        run: ruff check eosim/ --output-format=github
+      - name: Unit tests
+        run: python -m pytest tests/unit/ -x -q --tb=short
+      - name: Platform validation
+        # Same check as ci.yml: descriptors live under eosim/platforms, and a
+        # tree with none of them is a failure, not "0 platforms, 0 errors".
+        run: |
+          python -m pytest \
+            tests/integration/test_platform_pipeline.py::TestPlatformValidation \
+            --no-cov
+          count=$(find eosim/platforms -mindepth 2 -maxdepth 2 -name platform.yml -type f | wc -l)
+          if [ "$count" -eq 0 ]; then
+            echo "::error::No platform.yml files found under eosim/platforms"
+            exit 1
+          fi
+          echo "Platform count: $count"
+
+  # ─── Coverage Gate ─────────────────────────────────────────────────
+  # Was pr-check.yml.
+  coverage-gate:
+    name: Coverage Gate
+    needs: approval
+    if: >-
+      needs.approval.outputs.approved == 'true'
+      && contains(fromJSON('["pull_request","pull_request_review"]'), github.event_name)
+      && contains(fromJSON('["master","main"]'), github.event.pull_request.base.ref)
+    permissions:
+      contents: read
+      checks: write
+      pull-requests: write
+    concurrency:
+      group: pr-check-${{ github.ref }}-coverage-gate${{ github.event_name == 'pull_request_review' && github.event.review.state != 'approved' && format('-review-{0}', github.run_id) || '' }}
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -e ".[dev]"
+      - name: Run with coverage
+        run: |
+          python -m pytest tests/unit/ \
+            --cov=eosim \
+            --cov-report=term-missing \
+            --cov-fail-under=60 \
+            -q --tb=short
+      - name: Post coverage to PR
+        if: always()
+        run: |
+          echo "## Coverage Report" >> $GITHUB_STEP_SUMMARY
+          python -m pytest tests/unit/ --cov=eosim --cov-report=term -q 2>/dev/null | tail -15 >> $GITHUB_STEP_SUMMARY || true
+
+  # ─── Simulator Smoke ───────────────────────────────────────────────
+  # Was pr-check.yml.
+  smoke:
+    name: Simulator Smoke
+    needs: approval
+    if: >-
+      needs.approval.outputs.approved == 'true'
+      && contains(fromJSON('["pull_request","pull_request_review"]'), github.event_name)
+      && contains(fromJSON('["master","main"]'), github.event.pull_request.base.ref)
+    permissions:
+      contents: read
+      checks: write
+      pull-requests: write
+    concurrency:
+      group: pr-check-${{ github.ref }}-smoke${{ github.event_name == 'pull_request_review' && github.event.review.state != 'approved' && format('-review-{0}', github.run_id) || '' }}
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -e "."
+      - name: Smoke test
+        run: |
+          python -c "
+          from eosim.engine.native.simulators import SIMULATOR_MAP, SimulatorFactory
+
+          class FakeVM:
+              def __init__(self): self.peripherals = {}
+              def add_peripheral(self, n, d): self.peripherals[n] = d
+
+          ok = 0
+          for k in SIMULATOR_MAP:
+              vm = FakeVM()
+              sim = SimulatorFactory.create(k, vm)
+              sim.tick()
+              ok += 1
+          print(f'{ok}/{len(SIMULATOR_MAP)} simulators passed')
+          "
+
+  # Was server-json.yml.
+  server-json:
+    needs: [approval, changes]
+    if: >-
+      needs.approval.outputs.approved == 'true'
+      && needs.changes.outputs.server_json == 'true'
+      && (contains(fromJSON('["pull_request","pull_request_review"]'), github.event_name)
+      || (github.event_name == 'push' && github.ref == 'refs/heads/master'))
+    permissions:
+      contents: read
+    uses: embeddedos-org/.github/.github/workflows/reusable-server-json.yml@master
+    with:
+      server_json_path: server.json
+      # Must equal [project] version in pyproject.toml — bump both
+      # together. The reusable validator fails on drift.
+      expected_version: "3.1.0"
