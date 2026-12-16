@@ -2,7 +2,9 @@
 # Copyright (c) 2026 EoS Project
 """EoSim CLI - primary entry point."""
 
+import csv
 import glob
+import io
 import json
 import os
 import re
@@ -137,11 +139,18 @@ def list_platforms(arch, vendor, platform_class, engine, domain, group_by_field,
         ]
         click.echo(json.dumps(data, indent=2))
     elif fmt == "csv":
-        click.echo("name,arch,engine,vendor,class,soc,domain")
+        buf = io.StringIO()
+        # lineterminator="\n", not the csv default "\r\n": this text is
+        # handed to click.echo and written through text-mode stdout, which
+        # on Windows translates "\n" to "\r\n" itself. With the default a
+        # row ends "\r\r\n" and CSV readers see a blank record between
+        # every pair of real ones. One "\n" here becomes exactly one RFC
+        # 4180 "\r\n" on Windows, and stays "\n" elsewhere.
+        writer = csv.writer(buf, lineterminator="\n")
+        writer.writerow(["name", "arch", "engine", "vendor", "class", "soc", "domain"])
         for p in platforms:
-            click.echo(
-                f"{p.name},{p.arch},{p.engine},{p.vendor},{p.platform_class},{p.soc},{p.domain}"
-            )
+            writer.writerow([p.name, p.arch, p.engine, p.vendor, p.platform_class, p.soc, p.domain])
+        click.echo(buf.getvalue(), nl=False)
     else:
         click.echo("Available platforms (%d):\n" % len(platforms))
         _print_platforms(platforms)

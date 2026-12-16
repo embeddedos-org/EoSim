@@ -1,5 +1,8 @@
 # SPDX-License-Identifier: MIT
 """Unit tests for CLI commands using Click's CliRunner."""
+import csv
+import io
+from types import SimpleNamespace
 from unittest.mock import patch, MagicMock
 from click.testing import CliRunner
 
@@ -325,3 +328,88 @@ class TestCLIArtifact:
         result = runner.invoke(cli, ['artifact', 'esp32', '--output', str(tmp_path)])
         assert result.exit_code == 0
         assert 'Artifacts exported' in result.output
+
+
+class TestCLIListCSVQuoting:
+    """Regression tests for the CSV platform listing (#129).
+
+    The listing used to build rows by joining fields with commas, so a field
+    containing a comma, a quote or a newline broke the row structure. These
+    pin the two halves of the fix: RFC 4180 quoting, and a row terminator
+    that survives Windows stdout newline translation.
+    """
+
+    HOSTILE = SimpleNamespace(
+        name='esp32,rev3',
+        arch='say "hi"',
+        engine='line1\nline2',
+        vendor='Espressif, Inc.',
+        platform_class='mcu',
+        soc='esp32',
+        domain='iot',
+    )
+
+    def _csv_text(self):
+        """The exact text the command hands to click.echo.
+
+        Deliberately captured *before* any stdout layer. Neither
+        ``result.output`` nor ``result.stdout_bytes`` can be used here:
+
+        * ``Result.stdout`` ends in ``.replace("\\r\\n", "\\n")``, which erases
+          the row terminator entirely.
+        * ``stdout_bytes`` is the wrong side of the boundary. CliRunner wraps
+          its buffer in a ``TextIOWrapper`` with the default ``newline=None``,
+          so on Windows the "\\n" -> os.linesep translation has *already*
+          happened by the time the bytes are captured. A test that emulates
+          that translation itself therefore applies it twice on Windows and
+          fails on correct output.
+
+        What this command controls is the string it emits. That is what gets
+        asserted.
+        """
+        from eosim.cli.main import cli
+        reg = MagicMock()
+        reg.filter.return_value = [self.HOSTILE]
+        chunks = []
+        with patch('eosim.cli.main._load_registry', return_value=reg), \
+                patch('click.echo', side_effect=lambda msg='', **kw: chunks.append(msg)):
+            result = CliRunner().invoke(cli, ['list', '--format', 'csv'])
+        assert result.exit_code == 0, result.exception
+        return ''.join(chunks)
+
+    def test_special_characters_survive_a_csv_round_trip(self):
+        """A comma, a quote and a newline must come back out unchanged."""
+        rows = list(csv.reader(io.StringIO(self._csv_text(), newline='')))
+        assert rows[0] == ['name', 'arch', 'engine', 'vendor', 'class', 'soc', 'domain']
+        assert len(rows) == 2, rows
+        assert rows[1] == [
+            self.HOSTILE.name,
+            self.HOSTILE.arch,
+            self.HOSTILE.engine,
+            self.HOSTILE.vendor,
+            self.HOSTILE.platform_class,
+            self.HOSTILE.soc,
+            self.HOSTILE.domain,
+        ]
+
+    def test_rows_end_with_lf_so_stdout_adds_the_cr_once(self):
+        """No blank records once text-mode stdout turns \\n into \\r\\n.
+
+        csv.writer's default terminator is already "\\r\\n". Written through a
+        translating stdout that becomes "\\r\\r\\n", and a CSV reader sees a
+        blank record after every real one. Emitting "\\n" and letting stdout
+        add the "\\r" yields exactly one RFC 4180 "\\r\\n".
+        """
+        text = self._csv_text()
+        assert '\r' not in text, repr(text)
+
+        raw = io.BytesIO()
+        tw = io.TextIOWrapper(raw, newline='\r\n', encoding='utf-8')
+        tw.write(text)
+        tw.flush()
+        on_the_wire = raw.getvalue()
+
+        assert b'\r\r\n' not in on_the_wire, on_the_wire
+        rows = list(csv.reader(io.StringIO(on_the_wire.decode('utf-8'), newline='')))
+        assert [] not in rows, rows
+        assert len(rows) == 2, rows
