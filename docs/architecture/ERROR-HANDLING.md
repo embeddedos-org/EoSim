@@ -48,6 +48,32 @@ Missing simulations return HTTP 404 with `{"error": "not_found", "message": ...}
 
 Statuses PASS, FAIL, SKIP, ERROR and DEPS; the module states that SKIP "means not tested here, which is not a pass" and DEPS is a SKIP caused by missing declared dependencies ([`eosim/integrations/ecosystem.py`](../../eosim/integrations/ecosystem.py)).
 
+### Exception types
+
+Exceptions defined or raised by `eosim/` (search for `raise` and `class .*Error` at 03c8820):
+
+| Exception | Raised by | Meaning | Handled by |
+| --- | --- | --- | --- |
+| `OpenOCDError` | [`eosim/integrations/openocd.py`](../../eosim/integrations/openocd.py) (`launch`) | OpenOCD binary not found or launch failure | `eosim hil connect` and `eosim hil flash` catch any exception, print it and exit 1 |
+| `GDBError` | [`eosim/engine/qemu/gdb_client.py`](../../eosim/engine/qemu/gdb_client.py) | Connection closed; register, memory, step or continue packet rejected | Callers in `HILSession` and `QemuLiveEngine` |
+| `QMPError` | [`eosim/engine/qemu/qmp_client.py`](../../eosim/engine/qemu/qmp_client.py) | Invalid greeting, capability negotiation failed, connection closed | `QemuLiveEngine` |
+| `RuntimeError` | [`eosim/api/server.py`](../../eosim/api/server.py) (FastAPI or Uvicorn missing), [`eosim/integrations/serial_bridge.py`](../../eosim/integrations/serial_bridge.py) (pyserial missing), [`eosim/integrations/airsim.py`](../../eosim/integrations/airsim.py) and [`ros2.py`](../../eosim/integrations/ros2.py) (not connected) | Optional dependency or connection absent | Caller |
+| `NotImplementedError` | [`eosim/integrations/carla.py`](../../eosim/integrations/carla.py) (3 methods), [`eosim/integrations/airsim.py`](../../eosim/integrations/airsim.py) (4 methods) | Actuation calls that are not implemented say so instead of returning success | Caller |
+| `ValueError` | [`eosim/engine/qemu/elf_loader.py`](../../eosim/engine/qemu/elf_loader.py) (not an ELF file), [`eosim/mcp/tools.py`](../../eosim/mcp/tools.py) (pcap header, linktype, truncation), [`eosim/integrations/ros2.py`](../../eosim/integrations/ros2.py) (transport, topic, message type), [`eosim/engine/native/peripherals/thread.py`](../../eosim/engine/native/peripherals/thread.py) (mesh limits), [`eosim/i18n/translator.py`](../../eosim/i18n/translator.py) (unsupported language) | Invalid input | `net_capture` returns it as `ok: false`; others propagate |
+| `HTTPException` (404) | [`eosim/api/routes.py`](../../eosim/api/routes.py) | Unknown simulation name | FastAPI response `{"error": "not_found", ...}` |
+
+### Status vocabularies
+
+Four result vocabularies exist in the repository; none is the EC06 result class set.
+
+| Source | Values | Relation to ADR-208 classes (pass, fail, blocked, not run, unsupported, cancelled) |
+| --- | --- | --- |
+| CLI exit codes ([`eosim/cli/main.py`](../../eosim/cli/main.py)) | 0, 1, 2 | 0 pass (or labelled dry run), 1 fail, 2 not run; no blocked, unsupported or cancelled |
+| `SimResult.success` ([`eosim/engine/backend.py`](../../eosim/engine/backend.py)) | `True`, `False` | One boolean; not run, unsupported and fail are all `False`, and an unexpected timeout is `True` (M04) |
+| Native VM `reason` ([`eosim/engine/native/__init__.py`](../../eosim/engine/native/__init__.py)) | `halted`, `timeout`, `cycle-limit`, `undefined-instruction`, `no-firmware` | `halted` pass; `no-firmware` not run; the rest fail or incomplete |
+| Ecosystem runner ([`eosim/integrations/ecosystem.py`](../../eosim/integrations/ecosystem.py)) | `PASS`, `FAIL`, `SKIP`, `ERROR`, `DEPS` | Closest to ADR-208: `SKIP` and `DEPS` are not run and never counted as pass |
+| Agent working rules ([`VERIFY.md`](../../VERIFY.md)) | `PASS`, `FAIL`, `NOT RUN`, `UNKNOWN` | Process vocabulary for agents, not a run result |
+
 ## Timeouts and retries
 
 | Path | Timeout | Source |
@@ -76,6 +102,10 @@ ADR-208 rule 3: an unexpected timeout, missing tool, unavailable, skipped, stale
 | Native engine without firmware | Not run, exit 2 | `success` false | Not run |
 | `--dry-run` | Not run, exit 0, labelled `DRY RUN` | — | Not run |
 | No checks in `tests.yml` | — | `Result: 0/0 passed`, exit 0 | Not run |
+| Scenario step of unknown type | — | `run_scenario` skips it and returns no result for it ([`eosim/tests/scenarios.py`](../../eosim/tests/scenarios.py)) | Not run (must be visible) |
+| Bridge engine whose tool accepts a connection | — | `success` true from the connection alone ([`eosim/engine/backend.py`](../../eosim/engine/backend.py)) | Tool reachability, not a test pass |
+| `eosim simulate --nested-install` | Prints "Nested install test: simulated" without running anything ([`eosim/cli/main.py`](../../eosim/cli/main.py)) | — | Not run |
+| MCP `gpio_poke` with `dry_run: false` | Returns `ok: true` after appending an event that no component reads | — | Not run (no effect on the session) |
 
 The two rows marked M04 are the finding the adoption map names; the `eosim run` paths already return non-pass (`architecture.md` §11). A unit test in [`tests/unit/test_backend_engines.py`](../../tests/unit/test_backend_engines.py) asserts the current engine-class behaviour and is the test EI04 inverts.
 
@@ -132,3 +162,4 @@ flowchart TD
 | Engine-backend unexpected timeout counts as success for Renode and QEMU; a unit test locks it in (M04) | [`eosim/engine/backend.py`](../../eosim/engine/backend.py) (`RenodeEngine.run`, `QemuEngine.run`), [`tests/unit/test_backend_engines.py`](../../tests/unit/test_backend_engines.py) | ADR-208 rule 3; EI04 | EI04 ([EoSim#191](https://github.com/embeddedos-org/EoSim/issues/191)) |
 | A missing declared engine leads to a different engine running (Renode to native in `eosim run`; Renode to QEMU in `get_engine`), and a zero-check `eosim test` exits 0; neither is recorded as not run | [`eosim/cli/main.py`](../../eosim/cli/main.py) (`_run_renode`, `test`), [`eosim/engine/backend.py`](../../eosim/engine/backend.py) (`get_engine`) | ADR-208 rule 3; EC06 negative test | EI04 ([EoSim#191](https://github.com/embeddedos-org/EoSim/issues/191)) (audit of success-assignment sites) |
 | No bench-device lease or cleanup; MCP-launched sessions have no stop tool | [`eosim/integrations/hil_session.py`](../../eosim/integrations/hil_session.py), [`eosim/mcp/tools.py`](../../eosim/mcp/tools.py) | EB:B11 criterion 3 | EB:B11 ([EoSim#190](https://github.com/embeddedos-org/EoSim/issues/190)) |
+| Further success-reporting sites outside the engine classes: a bridge engine reports success on connection alone, `run_scenario` drops unknown step types without a result, `simulate --nested-install` prints a result without running, and `gpio_poke` returns `ok: true` for an event nothing consumes | [`eosim/engine/backend.py`](../../eosim/engine/backend.py) (bridge `run` methods), [`eosim/tests/scenarios.py`](../../eosim/tests/scenarios.py), [`eosim/cli/main.py`](../../eosim/cli/main.py) (`simulate`), [`eosim/mcp/tools.py`](../../eosim/mcp/tools.py) (`gpio_poke`) | ADR-208 rule 3; EC06 negative test | EI04 ([EoSim#191](https://github.com/embeddedos-org/EoSim/issues/191)) for the audit of success-assignment sites; `gpio_poke` tracked in [EoSim#193](https://github.com/embeddedos-org/EoSim/issues/193) ([COMPONENT-DESIGN.md](COMPONENT-DESIGN.md#gaps)) |

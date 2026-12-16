@@ -28,7 +28,7 @@ In the organisation design EoSim is the EP5 simulation owner (ADR-201) and the p
 - **Canonical hardware facts.** Board facts live in ePhysicalAI-PCB-Hardware-Designs; EoSim descriptors are derived from them (ADR-206).
 - **Certification.** The README states that nothing in the repository is certified ([`README.md`](../../README.md), "Status").
 
-Directories that ship alongside the package but are not part of the simulation core: a browser extension ([`extension/`](../../extension/)), mobile and app shells ([`mobile/`](../../mobile/), [`android/`](../../android/), [`ios/`](../../ios/)), enterprise deployment templates ([`enterprise/`](../../enterprise/)) and promotional media generators ([`promo/`](../../promo/)). This set describes them only where they touch a trust boundary or a claim.
+Directories that ship alongside the package but are not part of the simulation core: a browser extension ([`extension/`](../../extension/)), mobile and app shells ([`mobile/`](../../mobile/), [`android/`](../../android/), [`ios/`](../../ios/)), enterprise deployment templates ([`enterprise/`](../../enterprise/)) and promotional media generators ([`promo/`](../../promo/)). Each has a subsection in [COMPONENT-DESIGN.md](COMPONENT-DESIGN.md#subsystems) (S26, S27, S31). The organisation design places none of the client shells or enterprise templates; that is recorded as a gap below.
 
 ## Context diagram
 
@@ -72,6 +72,7 @@ flowchart TB
   hw -. "target: board IDs (ADR-206, EC04)" .-> reg
   eng -. "target: EC06 receipts" .-> stack
   studio -. "no integration found at 03c8820" .-> cli
+  ghaction[".github install-eosim action (component CI)"] -- "installs a tagged EoSim" --> cli
 ```
 
 The dotted edges are target-state links from the organisation design; none exists in code at 03c8820. A repository-wide search for `ebuild` in `eosim/` finds only an option help string and a comment ([`eosim/cli/main.py`](../../eosim/cli/main.py), [`eosim/integrations/ecosystem.py`](../../eosim/integrations/ecosystem.py)).
@@ -81,7 +82,7 @@ The dotted edges are target-state links from the organisation design; none exist
 | Target | Definition | Evidence of it being built |
 | --- | --- | --- |
 | Python sdist and wheel `embeddedos-eosim` 3.1.0 | [`pyproject.toml`](../../pyproject.toml) (setuptools; package data for platform YAML) | `ci.yml` job `build` runs `python -m build` and `twine check`; run 49419927395 on 03c8820 concluded success |
-| Container image `ghcr.io/embeddedos-org/eosim` | [`Dockerfile`](../../Dockerfile) (multi-stage; installs `qemu-system-*` packages) | Built only by `release.yml` job `docker` on tags; release runs have failed on every tag since v1.3.0 (EOSIM-01) |
+| Container image `ghcr.io/embeddedos-org/eosim` | [`Dockerfile`](../../Dockerfile) (multi-stage; installs `qemu-system-*` packages) | Built only by `release.yml` job `docker` on tags; release runs have failed on every recorded tag run (v1.0.0 to v3.0.2, `gh run list --workflow release.yml`) (EOSIM-01) |
 | Compose, Helm and Kubernetes templates | [`docker-compose.yml`](../../docker-compose.yml), [`enterprise/helm/`](../../enterprise/helm/), [`enterprise/k8s/`](../../enterprise/k8s/) | No workflow references them at 03c8820 (search for `helm`, `k8s`, `compose` in `.github/workflows/`); whether they deploy is not verified |
 | MCP registry entry | [`server.json`](../../server.json) | Validated by [`server-json.yml`](../../.github/workflows/server-json.yml) |
 | Documentation (Doxygen, book, site) | [`docs/Doxyfile`](../Doxyfile), [`mkdocs.yml`](../../mkdocs.yml), [`docs/book/`](../book/) | `ci.yml` job `docs`; [`book-build.yml`](../../.github/workflows/book-build.yml) |
@@ -112,4 +113,5 @@ Supported host Python versions: `requires-python = ">=3.9"` ([`pyproject.toml`](
 | --- | --- | --- | --- |
 | Status statements claim Beta and "Production Release"; GitHub releases v1.0.0 and v1.4.0 are titled "Production Release" and "Production Ready"; audited maturity is Alpha | [`README.md`](../../README.md), [`pyproject.toml`](../../pyproject.toml), [`SECURITY.md`](../../SECURITY.md); `gh release list` output | EI16, ADR-208 rule 6 | EI16 ([.github#57](https://github.com/embeddedos-org/.github/issues/57)) |
 | Hosted production API, regional endpoints and "supersedes 250+ industry tools" are stated without evidence | [`eosim/__init__.py`](../../eosim/__init__.py), [`eosim/api/server.py`](../../eosim/api/server.py), [`extension/README.md`](../../extension/README.md) | EI16, ADR-208 rule 6 | EI16 ([.github#57](https://github.com/embeddedos-org/.github/issues/57)) |
-| [`docs/architecture.md`](../architecture.md) contradicts the code (target, engine and simulator counts) and is not linked to this set | [`docs/architecture.md`](../architecture.md) versus [`eosim/platforms/`](../../eosim/platforms/) and [`eosim/engine/backend.py`](../../eosim/engine/backend.py) | EI17 (documented architecture) | [EoSim#193](https://github.com/embeddedos-org/EoSim/issues/193) |
+| [`docs/architecture.md`](../architecture.md) contradicts the code (target, engine and simulator counts, check types, artifact module name); this set now links it and marks it superseded ([README.md](README.md#repository-local-adrs-and-design-documents)), but the file itself is unchanged | [`docs/architecture.md`](../architecture.md) versus [`eosim/platforms/`](../../eosim/platforms/) and [`eosim/engine/backend.py`](../../eosim/engine/backend.py) | EI17 (documented architecture) | [EoSim#193](https://github.com/embeddedos-org/EoSim/issues/193) |
+| Client shells, enterprise templates and endpoint constants describe a hosted EoSim service; the design places EoSim only in the engineering plane (EP5, Z5) and gives these parts no zone or plane | [`extension/`](../../extension/), [`mobile/`](../../mobile/), [`android/`](../../android/), [`ios/`](../../ios/), [`enterprise/`](../../enterprise/), [`eosim/config/production.py`](../../eosim/config/production.py) | ADR-201, ADR-207, EI30 | tracked in [EoSim#193](https://github.com/embeddedos-org/EoSim/issues/193) (claims part: EI16) |
