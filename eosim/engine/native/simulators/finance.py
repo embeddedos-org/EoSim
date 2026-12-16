@@ -118,9 +118,15 @@ class FinanceSimulator:
 
         if trader:
             self.state["position"] = trader.position_qty
-            cost_basis = trader.avg_fill_price * abs(trader.position_qty)
-            market_val = market.price * abs(trader.position_qty) if market else 0
-            self.state["pnl"] = round(market_val - cost_basis, 2) if trader.position_qty != 0 else 0
+            if trader.position_qty != 0 and market:
+                # PnL = direction * (market_price - avg_entry) * qty
+                # Long (qty > 0): profit when price rises.
+                # Short (qty < 0): profit when price falls.
+                sign = 1 if trader.position_qty > 0 else -1
+                pnl = sign * (market.price - trader.avg_fill_price) * abs(trader.position_qty)
+                self.state["pnl"] = round(pnl, 2)
+            else:
+                self.state["pnl"] = 0
 
         if risk:
             self.state["var_95"] = round(risk.current_var, 2)
