@@ -136,3 +136,5 @@ outputs, coverage reports, downloaded firmware, credentials, device data, or
 private vulnerability details. Follow [SECURITY.md](./SECURITY.md) for security
 reports and [CONTRIBUTING.md](./CONTRIBUTING.md) for contribution and commit
 requirements.
+
+- Do not add GitHub Actions workflow files. This repository may only have the workflow files listed in governance/workflows.json in embeddedos-org/.github (ci.yml, pr-policy.yml, codeql.yml, scorecard.yml, scheduled.yml, release.yml, docs.yml). Add a job to one of those files; CI's workflow-guard job fails on any other file.
