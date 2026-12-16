@@ -73,7 +73,8 @@ class HVACSimulator:
             self.state["fan_speed_pct"] = 70
         else:
             self.state["compressor_on"] = False
-            self.state["fan_speed_pct"] = max(0, self.state["fan_speed_pct"] - 5)
+            if self.state["mode"] not in ("fan", "eco"):
+                self.state["fan_speed_pct"] = max(0, self.state["fan_speed_pct"] - 5)
         self.state["room_temp_c"] += random.gauss(0, 0.02)
         self.state["humidity_pct"] += random.gauss(0, 0.1)
         self.state["humidity_pct"] = max(20, min(90, self.state["humidity_pct"]))
