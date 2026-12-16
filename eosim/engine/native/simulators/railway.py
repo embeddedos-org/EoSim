@@ -74,7 +74,7 @@ class RailwaySimulator:
             speed = max(0, speed - brake * 0.1)
         self.state["speed_kmh"] = round(speed, 1)
         self.state["distance_km"] += speed / 3600 * 0.01
-        self.state["power_kw"] = speed * 20 + random.gauss(0, 10)
+        self.state["power_kw"] = max(0, speed * 20 + random.gauss(0, 10))
 
     def _apply_scenario(self):
         if not self.scenario:
