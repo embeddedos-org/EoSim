@@ -112,9 +112,13 @@ class ServoController(ActuatorBase):
             self.targets[ch] = max(self.min_angle, min(self.max_angle, angle))
 
     def read_reg(self, offset: int) -> int:
-        ch = offset // 4
+        ch = offset // 8
+        sub = offset % 8
         if 0 <= ch < self.channels:
-            return int(self.positions[ch] * 100) & 0xFFFFFFFF
+            if sub == 0:
+                return int(self.positions[ch] * 100) & 0xFFFFFFFF
+            elif sub == 4:
+                return int(self.targets[ch] * 100) & 0xFFFFFFFF
         return 0
 
     def write_reg(self, offset: int, val: int):
