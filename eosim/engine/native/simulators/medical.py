@@ -233,3 +233,4 @@ class MedicalSimulator:
         self.state = {}
         self.scenario = ""
         self._profile = "normal_adult"
+        self.setup()  # back to the state setup() produces (#150)

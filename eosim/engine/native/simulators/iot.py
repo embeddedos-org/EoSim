@@ -143,3 +143,4 @@ class IoTSimulator:
         self.tick_count = 0
         self.state = {}
         self.scenario = ""
+        self.setup()  # back to the state setup() produces (#150)
