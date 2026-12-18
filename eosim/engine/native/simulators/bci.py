@@ -378,6 +378,10 @@ class BciSimulator:
         self._last_timestamp_us = None
         self._sample_index = 0
         self._last_good = [0.0] * NUM_CHANNELS
+        # setup() writes "scenario": "" into the state but leaves the loaded
+        # scenario running; clear it as every other simulator's reset() does.
+        self.scenario = ""
+        self._scenario_step = 0
         self.setup()
 
 

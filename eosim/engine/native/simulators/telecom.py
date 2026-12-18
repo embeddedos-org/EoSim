@@ -105,3 +105,4 @@ class TelecomSimulator:
         self.state = {}
         self.scenario = ""
         self._scenario_step = 0
+        self.setup()  # back to the state setup() produces (#150)

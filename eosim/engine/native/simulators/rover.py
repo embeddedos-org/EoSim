@@ -125,3 +125,4 @@ class RoverSimulator:
         self.scenario = ""
         self._scenario_step = 0
         self._cmd_vel = None
+        self.setup()  # back to the state setup() produces (#150)

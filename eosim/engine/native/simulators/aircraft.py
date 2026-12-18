@@ -234,3 +234,4 @@ class AircraftSimulator:
         self.state = {}
         self.scenario = ""
         self._autopilot = False
+        self.setup()  # back to the state setup() produces (#150)

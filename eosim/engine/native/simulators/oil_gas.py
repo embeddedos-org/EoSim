@@ -135,3 +135,4 @@ class OilGasSimulator:
         self.scenario = ""
         self._scenario_step = 0
         self._esd_latched = False
+        self.setup()  # back to the state setup() produces (#150)
