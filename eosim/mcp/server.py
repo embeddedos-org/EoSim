@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import json
 import sys
+import traceback
 from typing import Any
 
 from eosim.mcp.tools import call_tool, list_tools
@@ -86,6 +87,10 @@ def _handle_tools_list(msg_id: Any) -> dict[str, Any]:
 def _handle_tools_call(msg_id: Any, params: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(params, dict) or "name" not in params:
         return _error(msg_id, -32602, "tools/call requires params.name")
+    if not isinstance(params["name"], str):
+        # A list or object here reached TOOLS.get() and raised TypeError
+        # (unhashable), which ended the stdio server.
+        return _error(msg_id, -32602, "tools/call params.name must be a string")
     arguments = params.get("arguments", {})
     if not isinstance(arguments, dict):
         return _error(msg_id, -32602, "tools/call params.arguments must be an object")
@@ -154,24 +159,44 @@ class McpServer:
     """Line-delimited JSON-RPC 2.0 MCP server on stdin/stdout."""
 
     def __init__(self, stdin=None, stdout=None):
-        self.stdin = stdin or sys.stdin
+        # Read bytes from the real stdin and decode each line here: iterating
+        # text-mode stdin raises UnicodeDecodeError on one non-UTF-8 byte,
+        # which ended the session instead of answering that line -32700.
+        self.stdin = stdin or getattr(sys.stdin, "buffer", sys.stdin)
         self.stdout = stdout or sys.stdout
 
     def serve_forever(self) -> None:
         for line in self.stdin:
+            if isinstance(line, bytes):
+                try:
+                    line = line.decode("utf-8")
+                except UnicodeDecodeError:
+                    self._write(_error(None, -32700, "parse error: request is not UTF-8"))
+                    continue
             line = line.strip()
             if not line:
                 continue
             try:
                 msg = json.loads(line)
-            except json.JSONDecodeError:
+            except (ValueError, RecursionError):
+                # JSONDecodeError is a ValueError. So is an integer literal
+                # past Python's 4300-digit conversion limit, and deep nesting
+                # raises RecursionError; both used to end the session.
                 self._write(_error(None, -32700, "parse error"))
                 continue
             # Batch requests are not supported in the scaffold.
             if isinstance(msg, list):
                 self._write(_error(None, -32600, "batch requests not supported"))
                 continue
-            reply = handle_message(msg)
+            try:
+                reply = handle_message(msg)
+            except Exception:
+                # One request must not end the session for every later one.
+                # Answer it -32603 and keep the traceback on stderr, which an
+                # MCP stdio client treats as the server's log.
+                traceback.print_exc(file=sys.stderr)
+                msg_id = msg.get("id") if isinstance(msg, dict) else None
+                reply = _error(msg_id, -32603, "internal error")
             if reply is not None:
                 self._write(reply)
 
