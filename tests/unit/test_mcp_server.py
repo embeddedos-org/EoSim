@@ -835,3 +835,63 @@ def test_sim_build_failure_log_is_bounded(tmp_path, monkeypatch):
     res = call_tool("sim_build", {"source": str(tmp_path), "dry_run": False})
     assert res["ok"] is False
     assert len(res["log_tail"]) == 2000
+
+
+# --- One malformed request must not end the stdio session -------------------
+# Each of these used to raise out of serve_forever(): the process exited and
+# every later request on the session went unanswered.
+
+_PING = {"jsonrpc": "2.0", "id": 99, "method": "ping", "_meta": META}
+
+
+@pytest.mark.parametrize("bad_name", [["list_platforms"], {"a": 1}, 7, None])
+def test_tools_call_non_string_name_is_32602_and_session_continues(bad_name):
+    replies = _rpc(
+        [
+            {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/call",
+                "params": {"name": bad_name, "arguments": {}},
+                "_meta": META,
+            },
+            _PING,
+        ]
+    )
+    assert replies[0]["id"] == 1
+    assert replies[0]["error"]["code"] == -32602
+    assert replies[1]["id"] == 99 and replies[1]["result"] == {}
+
+
+def test_stdio_non_utf8_line_is_32700_and_session_continues():
+    stdin = io.BytesIO(b'{"jsonrpc": "2.0", "id": 1, "method": "\xff"}\n' + json.dumps(_PING).encode() + b"\n")
+    stdout = io.StringIO()
+    McpServer(stdin=stdin, stdout=stdout).serve_forever()
+    replies = [json.loads(line) for line in stdout.getvalue().splitlines()]
+
+    assert replies[0]["error"]["code"] == -32700
+    assert replies[1]["id"] == 99 and replies[1]["result"] == {}
+
+
+def test_stdio_unexpected_exception_is_32603_and_session_continues(monkeypatch, capsys):
+    import eosim.mcp.server as server
+
+    real = server.handle_message
+
+    def flaky(msg):
+        if msg.get("id") == 1:
+            raise RuntimeError("boom")
+        return real(msg)
+
+    monkeypatch.setattr(server, "handle_message", flaky)
+    replies = _rpc([{"jsonrpc": "2.0", "id": 1, "method": "ping", "_meta": META}, _PING])
+
+    assert replies[0]["id"] == 1 and replies[0]["error"]["code"] == -32603
+    assert replies[1]["id"] == 99 and replies[1]["result"] == {}
+    assert "RuntimeError: boom" in capsys.readouterr().err
+
+
+def test_default_stdin_is_read_as_bytes(monkeypatch):
+    fake = io.TextIOWrapper(io.BytesIO(b""), encoding="utf-8")
+    monkeypatch.setattr("sys.stdin", fake)
+    assert McpServer().stdin is fake.buffer
