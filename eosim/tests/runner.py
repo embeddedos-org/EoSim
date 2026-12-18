@@ -5,8 +5,7 @@
 import os
 from dataclasses import dataclass
 
-import yaml
-
+from eosim.core import yaml_io
 from eosim.engine.backend import SimResult
 
 
@@ -22,7 +21,7 @@ def load_checks(platform_dir: str) -> list:
     if not os.path.exists(test_file):
         return []
     with open(test_file, encoding="utf-8") as f:
-        data = yaml.safe_load(f) or {}
+        data = yaml_io.safe_load(f) or {}
     return data.get("checks", [])
 
 
