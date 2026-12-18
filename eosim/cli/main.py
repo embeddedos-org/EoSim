@@ -17,6 +17,7 @@ import click
 import yaml
 
 from eosim import __version__
+from eosim.core import yaml_io
 
 EOSIM_ROOT = Path(__file__).parent.parent.parent
 
@@ -48,7 +49,7 @@ def _find_platform(name):
         for yml in sub.glob("*.yml"):
             try:
                 with open(yml, encoding="utf-8") as f:
-                    data = yaml.safe_load(f)
+                    data = yaml_io.safe_load(f)
                 if data and data.get("name") == name:
                     return yml, data
             except Exception:
@@ -58,7 +59,7 @@ def _find_platform(name):
     if candidate.exists():
         try:
             with open(candidate, encoding="utf-8") as f:
-                data = yaml.safe_load(f)
+                data = yaml_io.safe_load(f)
             if data:
                 return candidate, data
         except Exception:
@@ -539,7 +540,7 @@ def test(platform, timeout, junit):
     checks = []
     if test_cfg and test_cfg.exists():
         with open(test_cfg, encoding="utf-8") as f:
-            t = yaml.safe_load(f)
+            t = yaml_io.safe_load(f)
         checks = t.get("checks", [])
     click.echo("EoSim test: %s (%d checks)" % (platform, len(checks)))
     for c in checks:
@@ -583,7 +584,7 @@ def validate(platform_config, validate_all):
             if not cfg.exists() or sub.name == "templates":
                 continue
             with open(cfg, encoding="utf-8") as f:
-                p = yaml.safe_load(f)
+                p = yaml_io.safe_load(f)
             errors = validate_platform(p)
             if errors:
                 failed += 1
@@ -606,7 +607,7 @@ def validate(platform_config, validate_all):
         sys.exit(1)
 
     with open(platform_config, encoding="utf-8") as f:
-        p = yaml.safe_load(f)
+        p = yaml_io.safe_load(f)
     errors = validate_platform(p)
     if errors:
         for e in errors:

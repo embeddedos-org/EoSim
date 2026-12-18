@@ -5,7 +5,7 @@ import os
 from dataclasses import dataclass, field
 from typing import Optional
 
-import yaml
+from eosim.core import yaml_io
 
 
 @dataclass
@@ -60,7 +60,7 @@ class Platform:
     @classmethod
     def from_yaml(cls, path: str) -> "Platform":
         with open(path, encoding="utf-8") as f:
-            data = yaml.safe_load(f) or {}
+            data = yaml_io.safe_load(f) or {}
 
         runtime_data = data.pop("runtime", {}) or {}
         qemu_data = data.pop("qemu", {}) or {}
