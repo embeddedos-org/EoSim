@@ -170,6 +170,12 @@ class VirtualMachine:
                 # could not follow. Both leave the core halted.
                 if self.cpu.undefined_count > undef_before:
                     reason = "undefined-instruction"
+                elif self.cpu.instruction_limit_reached:
+                    # The CPU's own max_instructions cap stopped a program
+                    # that never halted itself. That is a cycle budget being
+                    # exhausted, not the firmware choosing to stop, and was
+                    # reported as a successful halt.
+                    reason = "cycle-limit"
                 else:
                     reason = "halted"
                 break
