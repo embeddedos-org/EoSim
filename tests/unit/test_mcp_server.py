@@ -873,6 +873,21 @@ def test_stdio_non_utf8_line_is_32700_and_session_continues():
     assert replies[1]["id"] == 99 and replies[1]["result"] == {}
 
 
+@pytest.mark.parametrize(
+    "line",
+    ["1" * 5000, "[" * 100_000],
+    ids=["int-past-4300-digits", "nesting-past-recursion-limit"],
+)
+def test_stdio_unparseable_json_is_32700_and_session_continues(line):
+    stdin = io.StringIO(line + "\n" + json.dumps(_PING) + "\n")
+    stdout = io.StringIO()
+    McpServer(stdin=stdin, stdout=stdout).serve_forever()
+    replies = [json.loads(out) for out in stdout.getvalue().splitlines()]
+
+    assert replies[0]["error"]["code"] == -32700
+    assert replies[1]["id"] == 99 and replies[1]["result"] == {}
+
+
 def test_stdio_unexpected_exception_is_32603_and_session_continues(monkeypatch, capsys):
     import eosim.mcp.server as server
 

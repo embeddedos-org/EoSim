@@ -178,7 +178,10 @@ class McpServer:
                 continue
             try:
                 msg = json.loads(line)
-            except json.JSONDecodeError:
+            except (ValueError, RecursionError):
+                # JSONDecodeError is a ValueError. So is an integer literal
+                # past Python's 4300-digit conversion limit, and deep nesting
+                # raises RecursionError; both used to end the session.
                 self._write(_error(None, -32700, "parse error"))
                 continue
             # Batch requests are not supported in the scaffold.
