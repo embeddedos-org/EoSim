@@ -158,6 +158,38 @@ class TestCLIDoctor:
         assert result.exit_code == 0
         assert self._package_line(result.output, 'pytest') == 'MISSING'
         assert self._package_line(result.output, 'click') == 'installed'
+
+    @staticmethod
+    def _engine_rows(output):
+        import re
+
+        section = output.split("Simulation Engines:")[1].split("\n\n")[0]
+        rows = [re.split(r"\s{2,}", ln.strip(), maxsplit=1) for ln in section.splitlines()]
+        return {row[0]: row[1] for row in rows if len(row) == 2}
+
+    def test_doctor_probes_each_qemu_binary(self, tmp_path, monkeypatch):
+        """The architecture rows were the constant "available", so a machine
+        with no qemu-system-aarch64 read OK and `eosim run` then said QEMU was
+        not installed (#142). Only the binary on PATH may read OK."""
+        import os
+        import stat
+
+        bin_dir = tmp_path / "bin"
+        bin_dir.mkdir()
+        qemu = bin_dir / "qemu-system-aarch64"
+        qemu.write_text("#!/bin/sh\n")
+        qemu.chmod(qemu.stat().st_mode | stat.S_IXUSR)
+        monkeypatch.setenv("PATH", str(bin_dir))
+        monkeypatch.setenv("IDF_TOOLS_PATH", str(tmp_path / "no-espressif"))
+
+        from eosim.cli.main import cli
+        result = CliRunner().invoke(cli, ['doctor'])
+        assert result.exit_code == 0
+        rows = self._engine_rows(result.output)
+        assert rows["QEMU (aarch64)"] == "OK (%s)" % os.path.join(str(bin_dir), "qemu-system-aarch64")
+        for arch in ("x86_64", "arm", "riscv64"):
+            assert rows["QEMU (%s)" % arch] == "not found (optional)", result.output
+        assert rows["EoSim native"] == "OK (built-in)"
         assert self._package_line(result.output, 'pyyaml') == 'installed'
 
 
