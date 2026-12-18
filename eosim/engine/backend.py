@@ -11,6 +11,29 @@ from dataclasses import dataclass
 from eosim.core.platform import Platform
 
 
+def _timeout_output(exc: subprocess.TimeoutExpired, note: str) -> tuple[str, str]:
+    """(stdout, stderr) a simulator printed before its timeout, then ``note``.
+
+    These engines used to replace stdout with the note alone, so a guest still
+    running at the timeout -- the usual end of a boot -- lost its whole console
+    and no ``serial_contains`` or ``boot_detected`` check could pass.
+    subprocess.run() attaches what it read before killing the child to the
+    exception: bytes even with text=True on POSIX, None when nothing was read.
+    """
+
+    def _text(data) -> str:
+        if data is None:
+            return ""
+        if isinstance(data, bytes):
+            return data.decode("utf-8", errors="replace")
+        return data
+
+    stdout = _text(exc.stdout)
+    if stdout and not stdout.endswith("\n"):
+        stdout += "\n"
+    return stdout + note, _text(exc.stderr)
+
+
 @dataclass
 class SimResult:
     success: bool = False
@@ -57,8 +80,8 @@ class RenodeEngine:
             result.stdout = proc.stdout
             result.stderr = proc.stderr
             result.success = proc.returncode == 0
-        except subprocess.TimeoutExpired:
-            result.stdout = "Timeout after %ds" % timeout
+        except subprocess.TimeoutExpired as exc:
+            result.stdout, result.stderr = _timeout_output(exc, "Timeout after %ds" % timeout)
             result.success = True  # timeout is normal for embedded boot
         result.duration_s = time.time() - start
 
@@ -149,8 +172,10 @@ class QemuEngine:
             result.stdout = proc.stdout
             result.stderr = proc.stderr
             result.success = proc.returncode == 0
-        except subprocess.TimeoutExpired:
-            result.stdout = "Timeout after %ds (normal for boot)" % timeout
+        except subprocess.TimeoutExpired as exc:
+            result.stdout, result.stderr = _timeout_output(
+                exc, "Timeout after %ds (normal for boot)" % timeout
+            )
             result.success = True
         except FileNotFoundError:
             result.stderr = "QEMU binary not found: " + binary
