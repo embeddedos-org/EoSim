@@ -10,7 +10,9 @@ spent: 68 ms for the 213 YAML files under ``eosim/platforms`` with
 ``SafeLoader``, 12 ms with ``CSafeLoader``, and identical results for all 213.
 
 ``CSafeLoader`` resolves the same safe tag set as ``SafeLoader``; it is used
-when PyYAML has libyaml and ``SafeLoader`` otherwise. Every call site goes
+when PyYAML has libyaml and ``SafeLoader`` otherwise. libyaml's scanner is more
+lenient on some malformed input (``a:<TAB>1`` loads instead of raising), which
+the shipped files never rely on: a test compares every one of them. Every call site goes
 through here so that two commands never parse the same file differently.
 """
 
