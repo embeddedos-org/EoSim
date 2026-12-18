@@ -158,6 +158,7 @@ class TestCLIDoctor:
         assert result.exit_code == 0
         assert self._package_line(result.output, 'pytest') == 'MISSING'
         assert self._package_line(result.output, 'click') == 'installed'
+        assert self._package_line(result.output, 'pyyaml') == 'installed'
 
     @staticmethod
     def _engine_rows(output):
@@ -190,7 +191,6 @@ class TestCLIDoctor:
         for arch in ("x86_64", "arm", "riscv64"):
             assert rows["QEMU (%s)" % arch] == "not found (optional)", result.output
         assert rows["EoSim native"] == "OK (built-in)"
-        assert self._package_line(result.output, 'pyyaml') == 'installed'
 
 
 class TestCLIDomain:
