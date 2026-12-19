@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 EoS Project
+from eosim.engine.native.peripherals import as_int32
 from eosim.engine.native.peripherals.actuators import ActuatorBase
 
 
@@ -23,7 +24,7 @@ class AeroActuator(ActuatorBase):
 
     def write_reg(self, offset, val):
         if offset == 0x00:
-            self.target_flap_deg = max(-45, min(45, val / 100.0))
+            self.target_flap_deg = max(-45, min(45, as_int32(val) / 100.0))
 
 
 class TunnelFanController(ActuatorBase):
