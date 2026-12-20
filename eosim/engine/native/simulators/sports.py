@@ -63,7 +63,8 @@ class SportsSimulator:
         self.state["heart_rate_bpm"] = max(50, min(220, self.state["heart_rate_bpm"]))
         if self.state["speed_mps"] > 0:
             self.state["steps"] += 1
-            self.state["cadence_rpm"] = int(self.state["speed_mps"] * 30)
+        # Every tick, so it falls to 0 when the athlete stops.
+        self.state["cadence_rpm"] = int(self.state["speed_mps"] * 30)
 
     def _apply_scenario(self):
         if not self.scenario:
