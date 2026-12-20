@@ -1,0 +1,148 @@
+# SPDX-License-Identifier: MIT
+"""The vehicle's ota_update scenario is an interlock: accepted only at rest (#216)."""
+
+import random
+
+import pytest
+
+from eosim.engine.native.simulators.vehicle import VehicleSimulator
+
+
+class FakeVM:
+    def __init__(self):
+        self.peripherals = {}
+
+    def add_peripheral(self, name, dev):
+        self.peripherals[name] = dev
+
+
+def _vehicle(seed=1):
+    random.seed(seed)
+    sim = VehicleSimulator(FakeVM())
+    sim.setup()
+    return sim
+
+
+def _at_speed(seed=1, ticks=600):
+    sim = _vehicle(seed)
+    sim.load_scenario("highway_cruise")
+    for _ in range(ticks):
+        sim.tick()
+    assert sim.state["speed_kmh"] > 50
+    return sim
+
+
+def test_no_update_state_before_any_scenario():
+    sim = _vehicle()
+    assert sim.state["ota_state"] == ""
+
+
+def test_update_is_accepted_at_rest_in_park():
+    sim = _vehicle()
+    sim.load_scenario("ota_update")
+    assert sim.scenario == "ota_update"
+    assert sim.state["scenario"] == "ota_update"
+    assert sim.state["ota_state"] == "active"
+    for _ in range(300):
+        sim.tick()
+    assert sim.state["speed_kmh"] == 0
+    assert sim.state["gear"] == "P"
+    assert sim.state["ota_state"] == "active"
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_update_is_refused_while_moving(seed):
+    sim = _at_speed(seed)
+    sim.load_scenario("ota_update")
+    assert sim.state["ota_state"] == "refused_moving"
+    # The drive that was running is still the scenario, in both places.
+    assert sim.scenario == "highway_cruise"
+    assert sim.state["scenario"] == "highway_cruise"
+
+
+def test_a_refused_update_changes_nothing_about_the_drive():
+    refused = _at_speed(seed=3)
+    control = _at_speed(seed=3)
+    refused.load_scenario("ota_update")
+    assert refused.state["ota_state"] == "refused_moving"
+    for _ in range(200):
+        refused.tick()
+        control.tick()
+        assert refused.state["speed_kmh"] == control.state["speed_kmh"]
+        assert refused.state["throttle_pct"] == control.state["throttle_pct"]
+    assert refused.state["ota_state"] == "refused_moving"
+
+
+def test_update_is_refused_at_walking_pace_although_the_gear_reads_park():
+    # Below 1 km/h the gear reads "P"; the vehicle is still moving.
+    sim = _vehicle()
+    sim.state["speed_kmh"] = 0.5
+    assert sim.state["gear"] == "P"
+    sim.load_scenario("ota_update")
+    assert sim.state["ota_state"] == "refused_moving"
+    assert sim.scenario == ""
+
+
+def test_update_is_refused_out_of_park_at_zero_speed():
+    sim = _vehicle()
+    sim.state["gear"] = "1"
+    sim.load_scenario("ota_update")
+    assert sim.state["ota_state"] == "refused_moving"
+    assert sim.scenario == ""
+
+
+def test_a_refused_update_leaves_the_coolant_floor_alone():
+    sim = _at_speed()
+    floor = sim.vm.peripherals["temp_coolant"].min_c
+    sim.vm.peripherals["temp_coolant"].min_c = floor - 7  # a marker value
+    sim.load_scenario("ota_update")
+    assert sim.vm.peripherals["temp_coolant"].min_c == floor - 7
+
+
+def test_a_throttle_request_during_the_update_does_not_move_the_vehicle():
+    sim = _vehicle()
+    sim.load_scenario("ota_update")
+    throttle = sim.vm.peripherals["throttle"]
+    for _ in range(100):
+        throttle.write_reg(0x00, 100 * 100)  # firmware asks for full throttle
+        sim.tick()
+        assert sim.state["speed_kmh"] == 0
+        assert sim.state["throttle_pct"] == 0
+    assert sim.state["ota_state"] == "active"
+
+
+def test_the_next_scenario_ends_the_update():
+    sim = _vehicle()
+    sim.load_scenario("ota_update")
+    sim.load_scenario("highway_cruise")
+    assert sim.state["ota_state"] == ""
+    for _ in range(100):
+        sim.tick()
+    assert sim.state["speed_kmh"] > 0
+
+
+def test_a_later_scenario_clears_a_refusal():
+    sim = _at_speed()
+    sim.load_scenario("ota_update")
+    assert sim.state["ota_state"] == "refused_moving"
+    sim.load_scenario("city_driving")
+    assert sim.state["ota_state"] == ""
+
+
+def test_the_vehicle_can_stop_and_then_update():
+    sim = _at_speed()
+    sim.load_scenario("emergency_braking")
+    for _ in range(400):
+        sim.tick()
+    assert sim.state["speed_kmh"] == 0
+    sim.load_scenario("ota_update")
+    assert sim.state["ota_state"] == "active"
+    assert sim.scenario == "ota_update"
+
+
+def test_an_unknown_scenario_does_not_touch_the_update_state():
+    sim = _vehicle()
+    sim.load_scenario("ota_update")
+    sim.load_scenario("no_such_scenario")
+    assert sim.state["ota_state"] == "active"
+    assert sim.scenario == "ota_update"
