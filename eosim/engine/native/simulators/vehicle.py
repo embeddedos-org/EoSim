@@ -111,9 +111,11 @@ class VehicleSimulator:
             # The update interlock: a scenario that needs the vehicle at rest
             # is accepted only at 0 km/h in park. Loaded while moving it is
             # refused: the scenario that was running keeps running, nothing
-            # of this one is applied, and ota_state says why.
+            # of this one is applied, and ota_state says why. A vehicle whose
+            # speed or gear is not known (no setup() yet, or after reset())
+            # is refused as well: an interlock does not assume standstill.
             if self.SCENARIOS[name].get("requires_standstill"):
-                if self.state.get("speed_kmh", 0) != 0 or self.state.get("gear", "P") != "P":
+                if self.state.get("speed_kmh") != 0 or self.state.get("gear") != "P":
                     self.state["ota_state"] = "refused_moving"
                     return
                 self.state["ota_state"] = "active"

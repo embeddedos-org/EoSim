@@ -73,10 +73,12 @@ def test_a_refused_update_changes_nothing_about_the_drive():
     assert refused.state["ota_state"] == "refused_moving"
 
 
-def test_update_is_refused_at_walking_pace_although_the_gear_reads_park():
-    # Below 1 km/h the gear reads "P"; the vehicle is still moving.
+@pytest.mark.parametrize("speed", [0.1, 0.5, 0.9])
+def test_update_is_refused_at_walking_pace_although_the_gear_reads_park(speed):
+    # Below 1 km/h the gear reads "P"; the vehicle is still moving. 0.1 is the
+    # smallest speed the simulator reports (it rounds to one decimal).
     sim = _vehicle()
-    sim.state["speed_kmh"] = 0.5
+    sim.state["speed_kmh"] = speed
     assert sim.state["gear"] == "P"
     sim.load_scenario("ota_update")
     assert sim.state["ota_state"] == "refused_moving"
@@ -146,3 +148,51 @@ def test_an_unknown_scenario_does_not_touch_the_update_state():
     sim.load_scenario("no_such_scenario")
     assert sim.state["ota_state"] == "active"
     assert sim.scenario == "ota_update"
+
+
+def test_a_refused_update_does_not_release_the_brake():
+    sim = _at_speed()
+    sim.load_scenario("emergency_braking")
+    for _ in range(5):
+        sim.tick()
+    assert sim.state["speed_kmh"] > 0
+    brake = sim.vm.peripherals["brake"]
+    assert brake.target_pct == 100
+    step = sim._scenario_step
+    sim.load_scenario("ota_update")
+    assert sim.state["ota_state"] == "refused_moving"
+    assert sim.scenario == "emergency_braking"
+    assert brake.target_pct == 100
+    assert sim._scenario_step == step
+
+
+def test_a_refusal_stays_until_a_scenario_is_loaded_even_at_rest():
+    # ota_state records the answer to the last load, not the vehicle's state:
+    # a refused update is not started later by the vehicle coming to rest.
+    sim = _at_speed()
+    sim.load_scenario("emergency_braking")
+    for _ in range(5):
+        sim.tick()
+    sim.load_scenario("ota_update")
+    for _ in range(400):
+        sim.tick()
+    assert sim.state["speed_kmh"] == 0
+    assert sim.state["ota_state"] == "refused_moving"
+    assert sim.scenario == "emergency_braking"
+    sim.load_scenario("ota_update")
+    assert sim.state["ota_state"] == "active"
+
+
+def test_update_is_refused_when_the_speed_is_not_known():
+    # After reset() the state is empty until setup() (#150): no standstill
+    # can be shown, so the update is not accepted.
+    sim = _vehicle()
+    sim.reset()
+    sim.load_scenario("ota_update")
+    assert sim.state["ota_state"] == "refused_moving"
+    assert sim.scenario == ""
+
+    never_set_up = VehicleSimulator(FakeVM())
+    never_set_up.load_scenario("ota_update")
+    assert never_set_up.state["ota_state"] == "refused_moving"
+    assert never_set_up.scenario == ""
