@@ -68,6 +68,8 @@ class MaritimeSimulator:
             if hasattr(dev, "simulate_tick"):
                 dev.simulate_tick()
         self._apply_scenario()
+        # The engine speed follows the ship speed in every scenario.
+        self.state["engine_rpm"] = int(self.state["speed_knots"] * 100)
         self.state["roll_deg"] = self.state["wave_height_m"] * 3 * math.sin(
             self.tick_count * 0.1
         ) + random.gauss(0, 0.5)
@@ -88,7 +90,6 @@ class MaritimeSimulator:
             target = self.SCENARIOS["autopilot_cruise"]["target_speed_knots"]
             err = target - self.state["speed_knots"]
             self.state["speed_knots"] += err * 0.1
-            self.state["engine_rpm"] = int(self.state["speed_knots"] * 100)
         elif self.scenario == "port_approach":
             self.state["speed_knots"] = max(2, self.state["speed_knots"] - 0.1)
         elif self.scenario == "storm_response":
