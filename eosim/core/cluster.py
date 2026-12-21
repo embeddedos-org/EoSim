@@ -45,4 +45,11 @@ class Cluster:
             seen_names.add(node.name)
             if node.platform not in known_platforms:
                 errors.append(f"unknown platform: {node.platform}")
+        for link in self.links:
+            if not isinstance(link, dict):
+                errors.append(f"link must be a mapping: {link!r}")
+                continue
+            for end in ("from", "to"):
+                if link.get(end) not in seen_names:
+                    errors.append(f"unknown link endpoint: {link.get(end)}")
         return errors

@@ -70,7 +70,8 @@ labelled as simulated rather than hardware-verified.
   `eosim/analysis/`, `eosim/digital_twin/`, `eosim/codegen/`, `eosim/plugins/`,
   and `eosim/i18n/` (10 locale files).
 - **Cluster definitions** — [`eosim/core/cluster.py`](eosim/core/cluster.py)
-  loads a multi-node cluster YAML and validates its node and platform names; it
+  loads a multi-node cluster YAML and validates its node names, platform names
+  and link endpoints; it
   does not run the nodes, and the CLI has no cluster command. Example files are
   in [`examples/cluster-demo/`](examples/cluster-demo/).
 - **Ecosystem runner** — `eosim ecosystem` builds and tests every EoS
