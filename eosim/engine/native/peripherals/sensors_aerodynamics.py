@@ -12,6 +12,7 @@ class WindTunnelSensor(SensorBase):
     def __init__(self, name="wind_tunnel0", base_addr=0x40110000):
         super().__init__(name, base_addr)
         self.airspeed_mps = 0.0
+        self.airspeed_setpoint_mps = 0.0
         self.mach_number = 0.0
         self.dynamic_pressure_pa = 0.0
         self.temperature_k = 288.15
@@ -20,8 +21,8 @@ class WindTunnelSensor(SensorBase):
     def simulate_tick(self):
         super().simulate_tick()
         if self.tunnel_active:
-            self.airspeed_mps += random.gauss(0, 0.05)
-            self.airspeed_mps = max(0, self.airspeed_mps)
+            # Noise around the set point, not accumulated: a random walk drifts.
+            self.airspeed_mps = max(0, self.airspeed_setpoint_mps + random.gauss(0, 0.05))
             speed_of_sound = 20.05 * math.sqrt(self.temperature_k)
             self.mach_number = self.airspeed_mps / speed_of_sound if speed_of_sound > 0 else 0
             rho = 1.225 * (self.temperature_k / 288.15)
@@ -29,6 +30,7 @@ class WindTunnelSensor(SensorBase):
 
     def set_airspeed(self, mps):
         self.airspeed_mps = max(0, mps)
+        self.airspeed_setpoint_mps = self.airspeed_mps
         self.tunnel_active = True
 
     def read_reg(self, offset):
