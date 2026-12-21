@@ -35,7 +35,7 @@ class TunnelFanController(ActuatorBase):
         self.power_kw = 0.0
 
     def simulate_tick(self):
-        self.fan_speed_rpm += int((self.target_speed_rpm - self.fan_speed_rpm) * 0.08)
+        self.fan_speed_rpm = self.step_toward(self.fan_speed_rpm, self.target_speed_rpm, 0.08)
         self.flow_velocity_mps = self.fan_speed_rpm * 0.01
 
     def read_reg(self, offset):
