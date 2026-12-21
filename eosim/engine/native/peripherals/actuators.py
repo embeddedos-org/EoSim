@@ -212,6 +212,11 @@ class PumpController(ActuatorBase):
         elif self.occlusion:
             self.flow_rate_ml_min = 0
             self.pressure_kpa = 200.0
+        else:
+            # Disabled: the pump stops as it does on an occlusion, and the
+            # line is not pressurised. Flow ramps up again from 0 on enable.
+            self.flow_rate_ml_min = 0.0
+            self.pressure_kpa = 0.0
 
     def read_reg(self, offset: int) -> int:
         if offset == 0x00:
