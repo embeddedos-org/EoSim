@@ -69,10 +69,11 @@ class LaunchVehicleSimulator:
         thrust = self.state["thrust_kn"]
         if thrust > 0 and self.state["fuel_pct"] > 0:
             mass = 500000 * (0.1 + 0.9 * self.state["fuel_pct"] / 100)
-            accel = thrust * 1000 / mass - 9.81
+            angle = math.radians(self.state["trajectory_angle_deg"])
+            # Only gravity's component along the flight path opposes thrust.
+            accel = thrust * 1000 / mass - 9.81 * math.sin(angle)
             self.state["acceleration_g"] = round(accel / 9.81, 2)
             self.state["velocity_mps"] += accel * 0.1
-            angle = math.radians(self.state["trajectory_angle_deg"])
             self.state["altitude_km"] += self.state["velocity_mps"] * math.sin(angle) * 0.0001
             self.state["altitude_km"] = max(0, self.state["altitude_km"])
             self.state["fuel_pct"] = max(0, self.state["fuel_pct"] - 0.05)
