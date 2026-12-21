@@ -89,7 +89,8 @@ def cli():
 @click.option(
     "--group-by",
     "group_by_field",
-    default="",
+    default=None,
+    type=click.Choice(["arch", "vendor", "class", "engine", "domain"]),
     help="Group results by field (arch, vendor, class, engine, domain)",
 )
 @click.option(
