@@ -2,6 +2,7 @@
 """Unit tests for CLI commands using Click's CliRunner."""
 import csv
 import io
+import os
 from types import SimpleNamespace
 from unittest.mock import patch, MagicMock
 from click.testing import CliRunner
@@ -350,7 +351,10 @@ class TestCLIListCSVQuoting:
     )
 
     def _csv_text(self):
-        """The exact text the command hands to click.echo.
+        """The exact text the command hands to click.echo, decoded.
+
+        Since #196 the command passes bytes, which click.echo writes to
+        stdout's binary buffer with no newline translation.
 
         Deliberately captured *before* any stdout layer. Neither
         ``result.output`` nor ``result.stdout_bytes`` can be used here:
@@ -375,7 +379,7 @@ class TestCLIListCSVQuoting:
                 patch('click.echo', side_effect=lambda msg='', **kw: chunks.append(msg)):
             result = CliRunner().invoke(cli, ['list', '--format', 'csv'])
         assert result.exit_code == 0, result.exception
-        return ''.join(chunks)
+        return b''.join(chunks).decode('utf-8')
 
     def test_special_characters_survive_a_csv_round_trip(self):
         """A comma, a quote and a newline must come back out unchanged."""
@@ -392,24 +396,19 @@ class TestCLIListCSVQuoting:
             self.HOSTILE.domain,
         ]
 
-    def test_rows_end_with_lf_so_stdout_adds_the_cr_once(self):
-        """No blank records once text-mode stdout turns \\n into \\r\\n.
+    def test_rows_end_in_one_line_separator(self):
+        """No blank records: each row ends in exactly one os.linesep.
 
-        csv.writer's default terminator is already "\\r\\n". Written through a
-        translating stdout that becomes "\\r\\r\\n", and a CSV reader sees a
-        blank record after every real one. Emitting "\\n" and letting stdout
-        add the "\\r" yields exactly one RFC 4180 "\\r\\n".
+        csv.writer's default terminator is "\\r\\n"; written through a
+        translating stdout it became "\\r\\r\\n" on Windows, a blank record
+        after every real one (#129). The rows now end in os.linesep and
+        nothing translates them afterwards (#196); the Windows stdout case
+        is simulated in tests/unit/test_cli_csv_newline.py.
         """
         text = self._csv_text()
-        assert '\r' not in text, repr(text)
+        assert '\r\r\n' not in text, repr(text)
+        assert text.endswith(',iot' + os.linesep), repr(text)
 
-        raw = io.BytesIO()
-        tw = io.TextIOWrapper(raw, newline='\r\n', encoding='utf-8')
-        tw.write(text)
-        tw.flush()
-        on_the_wire = raw.getvalue()
-
-        assert b'\r\r\n' not in on_the_wire, on_the_wire
-        rows = list(csv.reader(io.StringIO(on_the_wire.decode('utf-8'), newline='')))
+        rows = list(csv.reader(io.StringIO(text, newline='')))
         assert [] not in rows, rows
         assert len(rows) == 2, rows
