@@ -19,7 +19,11 @@ class RailwaySimulator:
             "description": "Deceleration for station stop",
         },
         "crossing_activation": {"description": "Level crossing barrier activation"},
-        "ptc_test": {"description": "Positive train control enforcement"},
+        "ptc_test": {
+            "start_speed_kmh": 80,
+            "red_at_step": 20,
+            "description": "Positive train control enforcement",
+        },
     }
 
     def __init__(self, vm):
@@ -53,6 +57,7 @@ class RailwaySimulator:
             "passengers": 150,
             "power_kw": 0,
             "distance_km": 0,
+            "ptc_intervention": False,
             "scenario": "",
         }
 
@@ -99,6 +104,17 @@ class RailwaySimulator:
                     self.state["doors_open"] = True
         elif self.scenario == "crossing_activation":
             self.state["signal_aspect"] = "yellow"
+        elif self.scenario == "ptc_test":
+            params = self.SCENARIOS["ptc_test"]
+            if self._scenario_step == 0:
+                self.state["speed_kmh"] = params["start_speed_kmh"]
+                self.state["signal_aspect"] = "green"
+            if self._scenario_step == params["red_at_step"]:
+                self.state["signal_aspect"] = "red"
+            # Enforcement: a moving train at a red aspect is braked to a stop.
+            if self.state["signal_aspect"] == "red" and self.state["speed_kmh"] > 0:
+                self.state["brake_pressure_pct"] = 100
+                self.state["ptc_intervention"] = True
         self._scenario_step += 1
 
     def get_state(self) -> dict:
