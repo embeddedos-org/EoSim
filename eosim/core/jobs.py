@@ -22,6 +22,10 @@ class JobQueue:
         os.makedirs(storage_dir, exist_ok=True)
 
     def _job_path(self, job_id: str) -> str:
+        # A job ID names a file directly inside the storage directory; one
+        # carrying a path separator or a drive would reach files outside it.
+        if not isinstance(job_id, str) or os.path.basename(job_id) != job_id:
+            raise ValueError(f"invalid job id: {job_id!r}")
         return os.path.join(self._storage_dir, f"{job_id}.json")
 
     def submit(self, platform: str, engine: str = "eosim") -> Job:
