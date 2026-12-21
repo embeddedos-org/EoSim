@@ -89,6 +89,11 @@ class RoverSimulator:
         self.state["distance_traveled_m"] += speed * 0.01
         self.state["battery_pct"] += self.state["solar_power_w"] * 0.001 - speed * 0.01
         self.state["battery_pct"] = max(0, min(100, self.state["battery_pct"]))
+        # The state is the battery model; mirror it into the BMS so its SOC
+        # register reads the same charge (it stayed at its 85 % default).
+        bms = self.vm.peripherals.get("bms0")
+        if bms:
+            bms.soc_percent = self.state["battery_pct"]
 
     def _apply_scenario(self):
         if not self.scenario:
