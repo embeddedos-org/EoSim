@@ -11,6 +11,10 @@ from eosim.engine.backend import SimResult
 
 
 def collect_artifacts(result: SimResult, output_dir: str = "out/artifacts") -> dict:
+    # The platform name becomes the report's file name in output_dir; a name
+    # carrying a path separator or a drive would place the report elsewhere.
+    if os.path.basename(result.platform) != result.platform:
+        raise ValueError(f"invalid platform name for a report file: {result.platform!r}")
     os.makedirs(output_dir, exist_ok=True)
     manifest = {
         "platform": result.platform,
