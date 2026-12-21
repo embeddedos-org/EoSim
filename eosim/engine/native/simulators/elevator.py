@@ -95,6 +95,7 @@ class ElevatorSimulator:
             self.state["load_kg"] = 1500
             self.state["door_state"] = "open"
             self.state["speed_mps"] = 0
+            self.state["direction"] = "idle"
         self._scenario_step += 1
 
     def get_state(self) -> dict:
