@@ -73,7 +73,11 @@ class NuclearSimulator:
         if not self.scenario:
             return
         if self.scenario == "startup_sequence":
-            self.state["control_rod_pct"] = max(0, self.state["control_rod_pct"] - 0.5)
+            if self.state["scram_active"]:
+                # A scram latches until reset(): no scenario may withdraw the rods.
+                self.state["control_rod_pct"] = 100
+            else:
+                self.state["control_rod_pct"] = max(0, self.state["control_rod_pct"] - 0.5)
         elif self.scenario == "steady_state":
             if self.state["scram_active"]:
                 # A scram latches until reset(): no scenario may withdraw the rods.
