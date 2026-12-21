@@ -193,6 +193,8 @@ class IOSSimulator:
         self.state["uptime_s"] += 1
         if self.state["screen_on"]:
             self.state["fps"] = self.state["promotion_hz"] - random.randint(0, 3)
+        else:
+            self.state["fps"] = 0
 
     def _apply_scenario(self):
         if not self.scenario:
