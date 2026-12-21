@@ -80,6 +80,7 @@ class MaritimeSimulator:
         gps = self.vm.peripherals.get("gps0")
         if gps:
             gps.speed_mps = self.state["speed_knots"] * 0.5144
+            gps.heading_deg = self.state["heading_deg"]
 
     def _apply_scenario(self):
         if not self.scenario:
