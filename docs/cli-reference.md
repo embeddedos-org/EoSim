@@ -27,7 +27,7 @@ eosim list [OPTIONS]
 | `--class TEXT` | Filter by platform class |
 | `--engine TEXT` | Filter by engine |
 | `--domain TEXT` | Filter by domain |
-| `--group-by TEXT` | Group results by field |
+| `--group-by TEXT` | Group results by field (table format only) |
 | `--format TEXT` | Output format (table, json, csv) |
 
 ```bash
