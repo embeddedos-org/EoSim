@@ -168,7 +168,7 @@ class IndustrialSimulator:
                 self.state["pid_output"] = max(0, min(100, error * 5))
                 if valve:
                     valve.positions[0] = self.state["pid_output"]
-                if error < 0.5:
+                if 0 < error < 0.5:
                     temp.temperature += 0.1
                 else:
                     temp.temperature += error * 0.02
