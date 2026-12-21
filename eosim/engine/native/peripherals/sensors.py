@@ -53,16 +53,25 @@ class TemperatureSensor(SensorBase):
         self.min_c = min_c
         self.max_c = max_c
         self._drift = 0.0
+        # The drift is an offset from the set temperature, not a rate: adding
+        # it every tick made the reading a random walk with no way back.
+        # _offset is the part of the drift currently in self.temperature, so
+        # the set temperature is self.temperature - self._offset and a direct
+        # assignment to self.temperature still moves it.
+        self._offset = 0.0
 
     def simulate_tick(self):
         super().simulate_tick()
+        base = self.temperature - self._offset
         self._drift += random.gauss(0, 0.01)
         self._drift *= 0.99
-        self.temperature = max(self.min_c, min(self.max_c, self.temperature + self._drift))
+        self.temperature = max(self.min_c, min(self.max_c, base + self._drift))
+        self._offset = self.temperature - base
         self.humidity = max(0, min(100, self.humidity + random.gauss(0, 0.05)))
 
     def set_value(self, temp: float, humidity: float = -1):
         self.temperature = temp
+        self._offset = 0.0
         if humidity >= 0:
             self.humidity = humidity
 
