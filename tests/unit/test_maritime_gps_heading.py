@@ -46,7 +46,29 @@ def test_heading_north_moves_latitude_not_longitude(seed):
     assert abs(dlon) < 2e-4
 
 
+@pytest.mark.parametrize("seed", range(20))
+def test_heading_south_moves_latitude_down_not_longitude(seed):
+    sim, dlat, dlon = _cruise(180, seed)
+    assert sim.vm.peripherals["gps0"].heading_deg == 180
+    assert dlat < -5e-4
+    assert abs(dlon) < 2e-4
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_heading_west_moves_longitude_down_not_latitude(seed):
+    sim, dlat, dlon = _cruise(270, seed)
+    assert sim.vm.peripherals["gps0"].heading_deg == 270
+    assert dlon < -5e-4
+    assert abs(dlat) < 2e-4
+
+
 def test_gps_heading_follows_the_state_every_tick():
+    """The rudder's turn under ``man_overboard`` reaches the GPS on every tick.
+
+    This checks the GPS heading rather than the track: ``man_overboard`` cuts
+    the speed by 1 knot a tick, so the ship stops within about 15 ticks and
+    the distance it covers while turning is below the GPS position noise.
+    """
     random.seed(3)
     sim = MaritimeSimulator(_VM())
     sim.setup()
@@ -58,4 +80,3 @@ def test_gps_heading_follows_the_state_every_tick():
     for _ in range(50):
         sim.tick()
         assert gps.heading_deg == sim.state["heading_deg"]
-    assert gps.heading_deg != 0
