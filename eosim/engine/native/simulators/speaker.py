@@ -115,6 +115,12 @@ class SmartSpeakerSimulator:
             if ble and self._scenario_step > 20 and not ble.connected:
                 ble.connect_peer()
                 self.state["ble_connected"] = True
+            elif ble and self._scenario_step > 20:
+                # Provisioned over BLE: join WiFi on the next step.
+                wifi = self.vm.peripherals.get("wifi0")
+                if wifi and not wifi.connected:
+                    wifi.connect()
+                    self.state["wifi_connected"] = True
         elif self.scenario == "multi_room_sync":
             group = self.SCENARIOS["multi_room_sync"]["group_size"]
             if self._scenario_step % 10 == 0 and self.state["speaker_group_size"] < group:
