@@ -74,6 +74,8 @@ class DefenseSimulator:
                 self.state["threat_level"] = "red"
             elif self.state["target_count"] > 2:
                 self.state["threat_level"] = "yellow"
+            else:
+                self.state["threat_level"] = "green"
         elif self.scenario == "jamming_response":
             if self._scenario_step == 10:
                 self.state["jamming_detected"] = True
