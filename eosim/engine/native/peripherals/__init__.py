@@ -188,6 +188,10 @@ class SPIDevice:
             return self.rx_data
         elif offset == 0x04:
             return int(self.enabled) | (int(self.transfer_complete) << 1)
+        elif offset == 0x08:
+            return self.clock_div
+        elif offset == 0x0C:
+            return self.slave_select
         return 0
 
     def io_handler(self, op: str, addr: int, val: int) -> int:
