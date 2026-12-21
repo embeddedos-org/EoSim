@@ -24,7 +24,8 @@ class WindTunnelSensor(SensorBase):
             self.airspeed_mps = max(0, self.airspeed_mps)
             speed_of_sound = 20.05 * math.sqrt(self.temperature_k)
             self.mach_number = self.airspeed_mps / speed_of_sound if speed_of_sound > 0 else 0
-            rho = 1.225 * (self.temperature_k / 288.15)
+            # Ideal gas at constant pressure: density falls as temperature rises.
+            rho = 1.225 * (288.15 / self.temperature_k)
             self.dynamic_pressure_pa = 0.5 * rho * self.airspeed_mps**2
 
     def set_airspeed(self, mps):
