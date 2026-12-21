@@ -68,6 +68,9 @@ class AircraftSimulator:
         self.scenario = name
         self._scenario_step = 0
         self.state["scenario"] = name
+        # Only the autopilot scenarios fly on autopilot; any other one disengages it.
+        self._autopilot = name in ("cruise", "autopilot_engage")
+        self.state["autopilot"] = self._autopilot
 
         if name == "takeoff":
             self.state["altitude_ft"] = 0
