@@ -104,6 +104,29 @@ class CPUSimulator:
             executed += 1
         return executed
 
+    def _write_reg(self, rd: int, val: int):
+        """Write Rd. R13-R15 are CPUState.sp, .lr and .pc, which the core
+        uses; regs[13:16] are not read by the decoder."""
+        if rd == 13:
+            self.state.sp = val
+        elif rd == 14:
+            self.state.lr = val
+        elif rd == 15:
+            # step() adds 4 after every instruction, so leave pc 4 short.
+            self.state.pc = val - 4
+        else:
+            self.state.regs[rd] = val
+
+    def _read_reg(self, rd: int) -> int:
+        """Read Rd as an instruction operand. R15 reads as this instruction's address + 8."""
+        if rd == 13:
+            return self.state.sp
+        if rd == 14:
+            return self.state.lr
+        if rd == 15:
+            return (self.state.pc + 8) & 0xFFFFFFFF
+        return self.state.regs[rd]
+
     def _execute(self, instr: int) -> bool:
         """Execute one instruction. Returns False if the opcode is unknown."""
         # Instruction decoder — handles common patterns
@@ -131,17 +154,17 @@ class CPUSimulator:
             imm = instr & 0xFF
             rot = ((instr >> 8) & 0xF) * 2
             val = ((imm >> rot) | (imm << (32 - rot))) & 0xFFFFFFFF if rot else imm
-            self.state.regs[rd] = val
+            self._write_reg(rd, val)
         elif (instr & 0xFE1F0000) == 0xE41F0000:  # LDR from memory
             rd = (instr >> 12) & 0xF
             addr = self.state.pc + 8 + (instr & 0xFFF)
             if self.memory:
-                self.state.regs[rd] = self.memory.read32(addr)
+                self._write_reg(rd, self.memory.read32(addr))
         elif (instr & 0xFE1F0000) == 0xE40F0000:  # STR to memory
             rd = (instr >> 12) & 0xF
             addr = self.state.pc + 8 + (instr & 0xFFF)
             if self.memory:
-                self.memory.write32(addr, self.state.regs[rd])
+                self.memory.write32(addr, self._read_reg(rd))
         else:
             # Not decoded. Record it and tell step().
             self.undefined_count += 1
