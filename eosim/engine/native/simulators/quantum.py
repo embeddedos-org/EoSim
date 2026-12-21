@@ -64,14 +64,16 @@ class QuantumSimulator:
             90, 99.5 - self.state["circuit_depth"] * 0.01 + random.gauss(0, 0.05)
         )
         self.state["error_rate"] = 1 - self.state["gate_fidelity_pct"] / 100
+        if self.scenario == "error_correction":
+            # Applied after the fidelity-derived rate: in _apply_scenario() it
+            # was overwritten by the line above on the same tick.
+            self.state["error_rate"] = max(0.0001, self.state["error_rate"] * 0.9)
 
     def _apply_scenario(self):
         if not self.scenario:
             return
         if self.scenario == "gate_sequence":
             self.state["circuit_depth"] += 1
-        elif self.scenario == "error_correction":
-            self.state["error_rate"] = max(0.0001, self.state["error_rate"] * 0.9)
         elif self.scenario == "measurement":
             self.state["measurements"] += 1
             self.state["circuit_depth"] = 0
