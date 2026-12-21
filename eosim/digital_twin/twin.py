@@ -2,6 +2,7 @@
 # Copyright (c) 2026 EoS Project
 """Digital twin engine for real-time hardware mirroring."""
 
+import copy
 import json
 import time
 
@@ -30,10 +31,16 @@ class DigitalTwin:
         return self.history[-last_n:]
 
     def predict(self, steps=10):
+        """States of the next ``steps`` ticks, run on a copy of the simulator.
+
+        The mirrored simulator is left as it is, so the next ``sync()`` still
+        reports the device's state rather than the predicted future.
+        """
+        model = copy.deepcopy(self.simulator)
         states = []
         for _ in range(steps):
-            self.simulator.tick()
-            states.append(self.simulator.get_state())
+            model.tick()
+            states.append(model.get_state())
         return states
 
     def export_json(self, path):
