@@ -252,8 +252,9 @@ class TestProductionConfig:
         assert GPS_ENABLED is True
 
     def test_platform_version(self):
+        import eosim
         from eosim.config.production import PLATFORM_VERSION
-        assert PLATFORM_VERSION == "3.0.1"
+        assert PLATFORM_VERSION == eosim.__version__
 
     def test_get_config_has_all_keys(self):
         from eosim.config.production import get_config
