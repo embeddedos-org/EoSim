@@ -73,6 +73,12 @@ def _load_registry():
     return PlatformRegistry(str(PLATFORMS_DIR))
 
 
+# TCP/UDP port options. A plain int let 70000 through to bind()/connect(),
+# which then raised OverflowError with a traceback; 0 is refused too, since
+# every one of these names a port to connect to or to serve on.
+PORT = click.IntRange(1, 65535)
+
+
 @click.group()
 @click.version_option(version=__version__, prog_name="eosim")
 def cli():
@@ -1024,7 +1030,7 @@ def hil_detect():
 @click.option("--target", default="stm32f4", help="Target MCU (stm32f4, nrf52, etc.)")
 @click.option("--serial", "serial_port", default="", help="Serial port (COM3, /dev/ttyUSB0)")
 @click.option("--baudrate", default=115200, help="Serial baud rate")
-@click.option("--gdb-port", default=3333, help="GDB port")
+@click.option("--gdb-port", default=3333, type=PORT, help="GDB port")
 def hil_connect(adapter, target, serial_port, baudrate, gdb_port):
     """Connect to a real development board via OpenOCD."""
     from eosim.integrations.hil_session import HILSession
@@ -1089,7 +1095,7 @@ def hil_flash(firmware, adapter, target):
 @hil.command("monitor")
 @click.option("--adapter", default="stlink", help="Debug adapter")
 @click.option("--target", default="stm32f4", help="Target MCU")
-@click.option("--gdb-port", default=3333, help="GDB port")
+@click.option("--gdb-port", default=3333, type=PORT, help="GDB port")
 def hil_monitor(adapter, target, gdb_port):
     """Live register/memory monitoring (text mode)."""
     from eosim.integrations.hil_session import HILSession
@@ -1163,7 +1169,7 @@ def bridge_xplane():
 
 @bridge_xplane.command("connect")
 @click.option("--host", default="127.0.0.1", help="X-Plane host")
-@click.option("--port", default=49000, help="X-Plane UDP port")
+@click.option("--port", default=49000, type=PORT, help="X-Plane UDP port")
 def xplane_connect(host, port):
     """Connect to X-Plane simulator."""
     from eosim.integrations.xplane import XPlaneConnection
@@ -1189,7 +1195,7 @@ def bridge_gazebo():
 
 @bridge_gazebo.command("connect")
 @click.option("--host", default="127.0.0.1", help="Gazebo host")
-@click.option("--port", default=11345, help="Gazebo port")
+@click.option("--port", default=11345, type=PORT, help="Gazebo port")
 def gazebo_connect(host, port):
     """Connect to Gazebo simulator."""
     from eosim.integrations.gazebo import GazeboConnection
@@ -1243,7 +1249,7 @@ if __name__ == "__main__":
 
 @cli.command("api")
 @click.option("--host", default="0.0.0.0", help="API server host")
-@click.option("--port", default=8080, help="API server port")
+@click.option("--port", default=8080, type=PORT, help="API server port")
 def api_server(host, port):
     """Start the EoSim REST API server."""
     click.echo(f"EoSim API Server starting on {host}:{port}")
