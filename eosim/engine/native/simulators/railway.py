@@ -93,6 +93,11 @@ class RailwaySimulator:
             target = self.SCENARIOS["station_approach"]["target_speed_kmh"]
             if self.state["speed_kmh"] > target:
                 self.state["brake_pressure_pct"] = 40
+            elif self.state["speed_kmh"] >= 1:
+                # Below the approach speed a lighter service brake brings the
+                # train to a stop: nothing else slows it (tick() has no drag),
+                # so releasing the brake here left it coasting at ~28 km/h.
+                self.state["brake_pressure_pct"] = 10
             else:
                 self.state["brake_pressure_pct"] = 0
                 if self.state["speed_kmh"] < 1:
