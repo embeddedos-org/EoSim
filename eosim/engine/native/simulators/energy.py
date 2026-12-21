@@ -136,7 +136,8 @@ class EnergySimulator:
             return
         if self.scenario == "mppt_tracking":
             solar = self.state["solar_power_w"]
-            self.state["mppt_voltage"] = round(solar * 0.12 + random.gauss(0, 0.5), 1)
+            # The array's operating voltage cannot go below 0 V, even when noise exceeds it.
+            self.state["mppt_voltage"] = round(max(0.0, solar * 0.12 + random.gauss(0, 0.5)), 1)
 
         elif self.scenario == "grid_sync":
             target = self.SCENARIOS["grid_sync"]["target_freq"]
