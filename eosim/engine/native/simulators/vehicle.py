@@ -50,6 +50,7 @@ class VehicleSimulator:
         "ota_update": {
             "target_speed_kmh": 0,
             "description": "Vehicle stationary during OTA update",
+            "requires_standstill": True,
         },
         "cold_start": {"coolant_temp": -10, "description": "Engine cold start in winter"},
     }
@@ -101,10 +102,32 @@ class VehicleSimulator:
             "coolant_temp_c": 20,
             "odometer_km": 0,
             "scenario": "",
+            # "" (no update), "active", or "refused_moving": see load_scenario().
+            "ota_state": "",
         }
 
     def load_scenario(self, name: str):
         if name in self.SCENARIOS:
+            # The update interlock: a scenario that needs the vehicle at rest
+            # is accepted only at 0 km/h in park. Loaded while moving it is
+            # refused: the scenario that was running keeps running, nothing
+            # of this one is applied, and ota_state says why. A vehicle whose
+            # speed or gear is not known (no setup() yet, or after reset())
+            # is refused as well: an interlock does not assume standstill.
+            if self.SCENARIOS[name].get("requires_standstill"):
+                if self.state.get("speed_kmh") != 0 or self.state.get("gear") != "P":
+                    self.state["ota_state"] = "refused_moving"
+                    return
+                self.state["ota_state"] = "active"
+                # Held from the moment the update is accepted, not from the
+                # next tick: a throttle left open by the caller must not read
+                # open while ota_state reads "active".
+                throttle = self.vm.peripherals.get("throttle")
+                if throttle:
+                    throttle.target_pct = 0
+                    throttle.position_pct = 0.0
+            else:
+                self.state["ota_state"] = ""
             self.scenario = name
             self._scenario_step = 0
             self.state["scenario"] = name
@@ -273,7 +296,10 @@ class VehicleSimulator:
 
         elif self.scenario == "ota_update":
             if throttle:
+                # Held at 0, not driven towards it: a throttle request written
+                # during the update must not move the vehicle for even a tick.
                 throttle.target_pct = 0
+                throttle.position_pct = 0.0
             if brake:
                 brake.target_pct = 0
 
