@@ -936,8 +936,9 @@ class TestBatteryManagement:
         bms = comp.BatteryManagement()
         bms.write_reg(0x10, 1)
         assert bms.read_reg(0x10) == 1
+        bms.io_handler("write32", bms.base + 0x04, 250000)  # 2500 mA charge
         bms.simulate_tick()
-        assert bms.soc_percent == pytest.approx(85.01)
+        assert bms.soc_percent == pytest.approx(85.0005)
         bms.soc_percent = 100.0
         bms.simulate_tick()
         assert bms.soc_percent == 100.0
