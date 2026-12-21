@@ -492,23 +492,31 @@ class TestEosCommands:
         monkeypatch.setattr(er, "find_eos_source", lambda: None)
         assert "EoS source not found. Set EOS_SOURCE" in invoke("eos", "find").output
 
-    def test_build_pass(self, invoke, monkeypatch):
-        calls = []
-        monkeypatch.setattr(er, "build_eos", lambda src: calls.append(src) or (True, "log"))
-        res = invoke("eos", "build", "--source", "/src/eos")
-        assert calls == ["/src/eos"]
-        assert res.output.splitlines() == ["Building EoS from: /src/eos", "BUILD: PASSED"]
+    @pytest.fixture
+    def src(self, tmp_path):
+        # --source must be an existing EoS tree, a directory with CMakeLists.txt (#311).
+        tree = tmp_path / "eos"
+        tree.mkdir()
+        (tree / "CMakeLists.txt").write_text("project(eos)\n")
+        return str(tree)
 
-    def test_build_failure_shows_log_tail(self, invoke, monkeypatch):
+    def test_build_pass(self, invoke, monkeypatch, src):
+        calls = []
+        monkeypatch.setattr(er, "build_eos", lambda s: calls.append(s) or (True, "log"))
+        res = invoke("eos", "build", "--source", src)
+        assert calls == [src]
+        assert res.output.splitlines() == ["Building EoS from: " + src, "BUILD: PASSED"]
+
+    def test_build_failure_shows_log_tail(self, invoke, monkeypatch, src):
         monkeypatch.setattr(er, "build_eos", lambda src: (False, "A" * 100 + "B" * 500))
-        res = invoke("eos", "build", "--source", "/src/eos")
+        res = invoke("eos", "build", "--source", src)
         assert "BUILD: FAILED" in res.output
         assert "B" * 500 in res.output and "A" not in res.output.split("BUILD: FAILED")[1]
         assert res.exit_code == 1
 
-    def test_build_short_failure_log_printed_whole(self, invoke, monkeypatch):
+    def test_build_short_failure_log_printed_whole(self, invoke, monkeypatch, src):
         monkeypatch.setattr(er, "build_eos", lambda src: (False, "cmake: error"))
-        res = invoke("eos", "build", "--source", "/s")
+        res = invoke("eos", "build", "--source", src)
         assert res.output.splitlines()[-1] == "cmake: error"
 
     @pytest.mark.parametrize("subcommand", ["build", "test"])
@@ -525,17 +533,17 @@ class TestEosCommands:
         ]
         return suite
 
-    def test_test_failure_verbose_shows_failing_output(self, invoke, monkeypatch):
+    def test_test_failure_verbose_shows_failing_output(self, invoke, monkeypatch, src):
         monkeypatch.setattr(er, "run_eos_tests", lambda src: self._suite(failing=1))
-        res = invoke("eos", "test", "--source", "/s", "-v")
+        res = invoke("eos", "test", "--source", src, "-v")
         assert "EoSim Test Suite: eos-native" in res.output
         assert "--- test_x ---" in res.output and "--- build ---" not in res.output
         assert ("x" * 296 + "TAIL") in res.output and ("x" * 297 + "TAIL") not in res.output
         assert res.exit_code == 1
 
-    def test_test_success(self, invoke, monkeypatch):
+    def test_test_success(self, invoke, monkeypatch, src):
         monkeypatch.setattr(er, "run_eos_tests", lambda src: self._suite(failing=0))
-        res = invoke("eos", "test", "--source", "/s", "--verbose")
+        res = invoke("eos", "test", "--source", src, "--verbose")
         assert "---" not in res.output
         assert res.exit_code == 0
 
