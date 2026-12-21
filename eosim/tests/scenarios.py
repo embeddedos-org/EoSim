@@ -54,4 +54,8 @@ def run_scenario(scenario: dict, sim_stdout: str, duration: float) -> list[Check
                     message="got %d" % count,
                 )
             )
+        else:
+            # A misspelled step must fail the scenario, as run_checks() does
+            # for an unknown check type, rather than drop out unchecked.
+            results.append(CheckResult(name=stype, passed=False, message="unknown step type"))
     return results
