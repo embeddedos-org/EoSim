@@ -33,7 +33,13 @@ class CompositeBase:
 
 
 class BatteryManagement(CompositeBase):
-    """Battery management system (BMS)."""
+    """Battery management system (BMS).
+
+    Register 0x04 holds the pack current magnitude in units of 0.01 mA and
+    bit 0 of register 0x10 gives its direction (1 = charging). The state of
+    charge moves by the same amount per tick for a given current in either
+    direction: ``current_ma / capacity_mah * 0.001`` percent.
+    """
 
     def __init__(
         self,
@@ -58,8 +64,8 @@ class BatteryManagement(CompositeBase):
     def simulate_tick(self):
         if self.current_ma > 0 and not self.charging:
             self.soc_percent -= self.current_ma / self.capacity_mah * 0.001
-        elif self.charging and self.soc_percent < 100:
-            self.soc_percent += 0.01
+        elif self.charging and self.current_ma > 0 and self.soc_percent < 100:
+            self.soc_percent += self.current_ma / self.capacity_mah * 0.001
         self.soc_percent = max(0, min(100, self.soc_percent))
         self.voltage_mv = int(3000 + (self.soc_percent / 100.0) * 1200) * self.cell_count
         self.temperature_c += random.gauss(0, 0.1)
