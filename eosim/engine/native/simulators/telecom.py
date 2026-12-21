@@ -66,7 +66,9 @@ class TelecomSimulator:
         self.state["snr_db"] = max(0, min(40, self.state["snr_db"]))
         self.state["latency_ms"] += random.gauss(0, 0.1)
         self.state["latency_ms"] = max(0.5, min(50, self.state["latency_ms"]))
-        self.state["throughput_mbps"] = max(0, self.state["snr_db"] * 50 + random.gauss(0, 10))
+        # packet_routing sets its own configured throughput in _apply_scenario().
+        if self.scenario != "packet_routing":
+            self.state["throughput_mbps"] = max(0, self.state["snr_db"] * 50 + random.gauss(0, 10))
         self.state["error_rate"] = max(0, 0.01 / max(1, self.state["snr_db"]))
 
     def _apply_scenario(self):
