@@ -65,6 +65,11 @@ class WearableSimulator:
         self.scenario = name
         self._scenario_step = 0
         self.state["scenario"] = name
+        # A workout or a sleep stage belongs to the scenario that set it;
+        # clear them so the next scenario does not inherit them.
+        self.state["workout_active"] = False
+        self.state["workout_type"] = ""
+        self.state["sleep_stage"] = ""
 
         imu = self.vm.peripherals.get("imu0")
 
