@@ -145,6 +145,9 @@ class SatelliteSimulator:
                 self.state["mode"] = "NOMINAL"
 
         if bms:
+            # In sunlight the solar array charges the battery (300 mA in);
+            # in eclipse the battery carries the load (800 mA out).
+            bms.charging = not self.state["in_eclipse"]
             bms.current_ma = 800 if self.state["in_eclipse"] else 300
             self.state["soc_pct"] = round(bms.soc_percent, 1)
 
