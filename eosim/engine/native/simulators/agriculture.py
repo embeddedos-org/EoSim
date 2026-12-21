@@ -62,6 +62,10 @@ class AgricultureSimulator:
         else:
             self.state["soil_moisture_pct"] = max(0, self.state["soil_moisture_pct"] - 0.05)
         self.state["temperature_c"] += random.gauss(0, 0.1)
+        self.state["temperature_c"] = max(-10, min(60, self.state["temperature_c"]))
+        temp = self.vm.peripherals.get("temp0")
+        if temp:
+            temp.set_value(self.state["temperature_c"])
         self.state["humidity_pct"] += random.gauss(0, 0.2)
         self.state["humidity_pct"] = max(10, min(100, self.state["humidity_pct"]))
         self.state["ph_level"] += random.gauss(0, 0.01)
