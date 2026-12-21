@@ -36,6 +36,11 @@ class InfusionPump(ActuatorBase):
     def simulate_tick(self):
         if self.enabled and not self.occlusion:
             self.flow_rate_ml_hr += (self.target_rate_ml_hr - self.flow_rate_ml_hr) * 0.15
+            # One tick is 10 ms: ml/hr / 360000 is the volume it delivers.
+            self.total_delivered_ml += self.flow_rate_ml_hr / 360000
+        else:
+            # Occluded or disabled: nothing flows (as PumpController on occlusion).
+            self.flow_rate_ml_hr = 0.0
 
     def read_reg(self, offset):
         if offset == 0x00:
