@@ -86,8 +86,8 @@ sa = SecurityAnalyzer()
 sa.add_threat(ThreatModel(
     asset='ECU firmware',
     threat='Tampering via debug port',
-    impact='critical',
-    likelihood='medium',
+    impact='critical',      # low, medium, high or critical (any case)
+    likelihood='medium',    # low, medium or high; other values raise ValueError
 ))
 sa.mitigate('ECU firmware', 'Disable JTAG in production, secure boot')
 print(sa.report())
