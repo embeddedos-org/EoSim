@@ -19,6 +19,21 @@ class ActuatorBase:
     def simulate_tick(self):
         self._tick_count = getattr(self, "_tick_count", 0) + 1
 
+    @staticmethod
+    def step_toward(value: int, target: int, gain: float) -> int:
+        """Move an integer speed ``gain`` of the way to ``target``, by at least 1.
+
+        ``int(diff * gain)`` is 0 once the gap is below ``1 / gain``, so a speed
+        stepped by it alone stops that far short of its target for good (a
+        motor commanded to 0 kept turning at 9 rpm). The last few units are
+        taken one per call; a gap below 1 is left, so the value never overshoots.
+        """
+        diff = target - value
+        step = int(diff * gain)
+        if step == 0 and abs(diff) >= 1:
+            step = 1 if diff > 0 else -1
+        return value + step
+
     def io_handler(self, op: str, addr: int, val: int) -> int:
         offset = addr - self.base
         if "read" in op:
@@ -49,8 +64,7 @@ class MotorController(ActuatorBase):
 
     def simulate_tick(self):
         if self.enabled:
-            diff = self.target_speed - self.speed_rpm
-            self.speed_rpm += int(diff * 0.1)
+            self.speed_rpm = self.step_toward(self.speed_rpm, self.target_speed, 0.1)
             self.position_deg += self.speed_rpm * self.direction * 0.006
             self.position_deg %= 360
             self.current_ma = abs(self.speed_rpm) * 0.5 + random.gauss(0, 5)
@@ -140,7 +154,7 @@ class ESCController(ActuatorBase):
         for i in range(self.channels):
             if self.armed and self.enabled:
                 target_rpm = int(self.throttle[i] / 100.0 * self.max_rpm)
-                self.rpm[i] += int((target_rpm - self.rpm[i]) * 0.2)
+                self.rpm[i] = self.step_toward(self.rpm[i], target_rpm, 0.2)
             else:
                 self.rpm[i] = int(self.rpm[i] * 0.9)
 
