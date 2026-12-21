@@ -13,7 +13,10 @@ class RailwaySimulator:
     DISPLAY_NAME = "Railway / Train Control"
     SCENARIOS = {
         "departure_sequence": {"description": "Station departure with door close and signal clear"},
-        "emergency_brake": {"description": "Emergency braking from full speed"},
+        "emergency_brake": {
+            "start_speed_kmh": 120,
+            "description": "Emergency braking from full speed",
+        },
         "station_approach": {
             "target_speed_kmh": 30,
             "description": "Deceleration for station stop",
@@ -61,6 +64,9 @@ class RailwaySimulator:
             self.scenario = name
             self._scenario_step = 0
             self.state["scenario"] = name
+            if name == "emergency_brake":
+                # "From full speed": the departure sequence's ceiling.
+                self.state["speed_kmh"] = self.SCENARIOS[name]["start_speed_kmh"]
 
     def tick(self):
         self.tick_count += 1
