@@ -57,6 +57,10 @@ class FisheriesSimulator:
                 dev.simulate_tick()
         self._apply_scenario()
         self.state["water_temp_c"] += random.gauss(0, 0.05)
+        self.state["water_temp_c"] = max(0, min(35, self.state["water_temp_c"]))
+        temp = self.vm.peripherals.get("temp_water")
+        if temp:
+            temp.set_value(self.state["water_temp_c"])
         self.state["dissolved_oxygen_ppm"] += random.gauss(0, 0.1)
         self.state["dissolved_oxygen_ppm"] = max(2, min(14, self.state["dissolved_oxygen_ppm"]))
         self.state["ph_level"] += random.gauss(0, 0.01)
