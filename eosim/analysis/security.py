@@ -31,12 +31,30 @@ class SecurityAnalyzer:
                 t.status = "mitigated"
 
     def risk_score(self):
+        """Sum of impact x likelihood over open threats.
+
+        Levels are matched case-insensitively; an impact other than low,
+        medium, high or critical, or a likelihood other than low, medium or
+        high, raises ``ValueError`` instead of being scored as medium.
+        """
         impact_map = {"low": 1, "medium": 2, "high": 3, "critical": 4}
         likelihood_map = {"low": 1, "medium": 2, "high": 3}
         total = 0
         for t in self.threats:
             if t.status == "open":
-                total += impact_map.get(t.impact, 2) * likelihood_map.get(t.likelihood, 2)
+                impact = impact_map.get(str(t.impact).lower())
+                likelihood = likelihood_map.get(str(t.likelihood).lower())
+                if impact is None:
+                    raise ValueError(
+                        f"threat {t.threat!r} on {t.asset!r}: unknown impact {t.impact!r}, "
+                        f"expected one of {', '.join(impact_map)}"
+                    )
+                if likelihood is None:
+                    raise ValueError(
+                        f"threat {t.threat!r} on {t.asset!r}: unknown likelihood {t.likelihood!r}, "
+                        f"expected one of {', '.join(likelihood_map)}"
+                    )
+                total += impact * likelihood
         return total
 
     def report(self):
