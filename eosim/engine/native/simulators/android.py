@@ -148,7 +148,8 @@ class AndroidSimulator:
             self.state["light_lux"] = round(light.lux, 1)
 
         # Battery drain
-        drain = 0.001 if self.state["power_mode"] == "doze" else 0.005
+        # Deep sleep is the lowest-power state, below doze.
+        drain = {"doze": 0.001, "deep_sleep": 0.0005}.get(self.state["power_mode"], 0.005)
         if self.state["screen_on"]:
             drain += 0.01
         if self.state["camera_active"]:
