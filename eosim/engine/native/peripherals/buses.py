@@ -144,15 +144,15 @@ class ModbusController(BusBase):
 
     def write_holding(self, addr: int, values: list[int]):
         for i, v in enumerate(values):
-            if addr + i < len(self.registers):
+            if 0 <= addr + i < len(self.registers):
                 self.registers[addr + i] = v & 0xFFFF
         self.transaction_count += 1
 
     def read_coil(self, addr: int) -> bool:
-        return self.coils[addr] if addr < len(self.coils) else False
+        return self.coils[addr] if 0 <= addr < len(self.coils) else False
 
     def write_coil(self, addr: int, val: bool):
-        if addr < len(self.coils):
+        if 0 <= addr < len(self.coils):
             self.coils[addr] = val
         self.transaction_count += 1
 

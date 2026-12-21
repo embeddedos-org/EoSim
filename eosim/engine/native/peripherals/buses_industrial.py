@@ -51,8 +51,8 @@ class ModbusTCPController(BusBase):
 
     def write_holding(self, addr, values):
         for i, v in enumerate(values):
-            if addr + i < len(self.registers):
-                self.registers[addr + i] = v
+            if 0 <= addr + i < len(self.registers):
+                self.registers[addr + i] = v & 0xFFFF
 
 
 class OPCUAServer(BusBase):
