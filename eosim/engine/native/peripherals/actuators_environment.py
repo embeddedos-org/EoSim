@@ -30,7 +30,7 @@ class FanController(ActuatorBase):
 
     def simulate_tick(self):
         super().simulate_tick()
-        self.rpm = int(self.speed_pct * 30 + random.gauss(0, 10))
+        self.rpm = max(0, int(self.speed_pct * 30 + random.gauss(0, 10)))
 
 
 class HeaterElement(ActuatorBase):
