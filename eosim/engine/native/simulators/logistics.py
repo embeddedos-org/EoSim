@@ -19,6 +19,11 @@ class LogisticsSimulator:
         "dock_loading": {"description": "Truck dock loading/unloading"},
     }
 
+    # The robot stops while prox0 reads an obstacle closer than this, and
+    # resumes when the path clears (a protective stop, as in the robot-arm
+    # simulator's obstacle_avoidance, which uses the same distance).
+    OBSTACLE_STOP_CM = 30
+
     def __init__(self, vm):
         self.vm = vm
         self.tick_count = 0
@@ -43,6 +48,7 @@ class LogisticsSimulator:
             "queue_length": 0,
             "throughput_per_hour": 0,
             "inventory_count": 10000,
+            "obstacle_stop": False,
             "scenario": "",
         }
 
@@ -57,6 +63,8 @@ class LogisticsSimulator:
         for name, dev in self.vm.peripherals.items():
             if hasattr(dev, "simulate_tick"):
                 dev.simulate_tick()
+        prox = self.vm.peripherals.get("prox0")
+        self.state["obstacle_stop"] = bool(prox and prox.distance_cm < self.OBSTACLE_STOP_CM)
         self._apply_scenario()
         if self.state["conveyor_speed_mps"] > 0:
             if self.tick_count % 5 == 0:
@@ -71,6 +79,11 @@ class LogisticsSimulator:
         if not self.scenario:
             return
         if self.scenario == "pick_and_place":
+            if self.state["obstacle_stop"]:
+                # The robot neither moves nor picks; its cycle does not
+                # advance, so it carries on from the same point when the
+                # path clears.
+                return
             cycle = self._scenario_step % 20
             if cycle < 10:
                 self.state["robot_position_x"] += 0.1
