@@ -132,16 +132,26 @@ class CPUSimulator:
             rot = ((instr >> 8) & 0xF) * 2
             val = ((imm >> rot) | (imm << (32 - rot))) & 0xFFFFFFFF if rot else imm
             self.state.regs[rd] = val
-        elif (instr & 0xFE1F0000) == 0xE41F0000:  # LDR from memory
+        elif (instr & 0xFE1F0000) == 0xE41F0000:  # LDR/LDRB Rd, [pc, #+/-imm12]
             rd = (instr >> 12) & 0xF
-            addr = self.state.pc + 8 + (instr & 0xFFF)
+            # U (bit 23) clear subtracts the offset, as assemblers emit for a
+            # literal placed before the code; B (bit 22) is a byte access.
+            imm = instr & 0xFFF
+            addr = (self.state.pc + 8 + (imm if instr & (1 << 23) else -imm)) & 0xFFFFFFFF
             if self.memory:
-                self.state.regs[rd] = self.memory.read32(addr)
-        elif (instr & 0xFE1F0000) == 0xE40F0000:  # STR to memory
+                if instr & (1 << 22):
+                    self.state.regs[rd] = self.memory.read8(addr)
+                else:
+                    self.state.regs[rd] = self.memory.read32(addr)
+        elif (instr & 0xFE1F0000) == 0xE40F0000:  # STR/STRB Rd, [pc, #+/-imm12]
             rd = (instr >> 12) & 0xF
-            addr = self.state.pc + 8 + (instr & 0xFFF)
+            imm = instr & 0xFFF
+            addr = (self.state.pc + 8 + (imm if instr & (1 << 23) else -imm)) & 0xFFFFFFFF
             if self.memory:
-                self.memory.write32(addr, self.state.regs[rd])
+                if instr & (1 << 22):
+                    self.memory.write8(addr, self.state.regs[rd] & 0xFF)
+                else:
+                    self.memory.write32(addr, self.state.regs[rd])
         else:
             # Not decoded. Record it and tell step().
             self.undefined_count += 1
