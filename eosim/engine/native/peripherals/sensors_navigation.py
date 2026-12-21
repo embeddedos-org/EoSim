@@ -2,6 +2,7 @@
 # Copyright (c) 2026 EoS Project
 """Navigation sensor peripherals for EoSim simulation."""
 
+import math
 import random
 
 from eosim.engine.native.peripherals.sensors import SensorBase
@@ -11,20 +12,26 @@ class RadarSensor(SensorBase):
     """Radar distance/velocity sensor.
 
     With no target set (the default) the sensor behaves as it always has: the
-    distance wanders just under the maximum range and nothing is detected.
+    distance wanders just under the maximum range, the velocity reads 0, and
+    a detection needs the distance to wander below 90 % of the maximum range.
 
-    ``set_target()`` gives it one point target. One tick is one second, as for
-    the GPS: each tick the target's range moves by its radial velocity
-    (negative closes, positive opens). The target is detected while its range
-    is within ``max_range_m`` and its bearing within half of ``fov_deg`` either
-    side of boresight. Detected, the registers read the measured range (true
-    range plus Gaussian noise of ``noise_m``), the radial velocity and the
-    bearing. Not detected, they read "nothing there": maximum range, 0, 0.
+    ``set_target()`` gives it one point target. One tick is ``TICK_S`` seconds
+    (0.01, the step the GPS peripheral moves by): each tick the target's range
+    moves by its radial velocity times ``TICK_S`` (negative closes, positive
+    opens) and stops at 0. The target moves before it is measured, so the
+    first reading after ``set_target()`` is one step on from the range given.
+    The target is detected while its range is within ``max_range_m`` and its
+    bearing within half of ``fov_deg`` either side of boresight. Detected, the
+    registers read the measured range (true range plus Gaussian noise of
+    ``noise_m``), the radial velocity and the bearing. Not detected, they read
+    "nothing there": maximum range, 0, 0.
 
     Registers (little-endian, signed values in two's complement):
     0x00 range, cm; 0x04 radial velocity, cm/s; 0x08 detected, 0 or 1;
     0x0C bearing, 0.01 degree.
     """
+
+    TICK_S = 0.01
 
     def __init__(
         self,
@@ -48,12 +55,21 @@ class RadarSensor(SensorBase):
         self.target_angle_deg = 0.0
 
     def set_target(self, range_m, radial_velocity_mps=0.0, angle_deg=0.0):
-        """Place one point target. It is measured from the next tick on."""
+        """Place one point target. It is measured from the next tick on.
+
+        All three values must be finite numbers and the range 0 or more;
+        otherwise ValueError (or TypeError) is raised and nothing changes.
+        """
+        range_m = float(range_m)
+        radial_velocity_mps = float(radial_velocity_mps)
+        angle_deg = float(angle_deg)
+        if not all(math.isfinite(v) for v in (range_m, radial_velocity_mps, angle_deg)):
+            raise ValueError("range, radial velocity and angle must be finite")
         if range_m < 0:
             raise ValueError("range_m must be 0 or more")
-        self.target_range_m = float(range_m)
-        self.target_velocity_mps = float(radial_velocity_mps)
-        self.target_angle_deg = float(angle_deg)
+        self.target_range_m = range_m
+        self.target_velocity_mps = radial_velocity_mps
+        self.target_angle_deg = angle_deg
 
     def clear_target(self):
         """Remove the target. The registers read "nothing there" at once."""
@@ -76,7 +92,8 @@ class RadarSensor(SensorBase):
             self.target_detected = self.distance_m < self.max_range_m * 0.9
             return
         # A target cannot pass through the sensor: the range stops at 0.
-        self.target_range_m = max(0.0, self.target_range_m + self.target_velocity_mps)
+        step_m = self.target_velocity_mps * self.TICK_S
+        self.target_range_m = max(0.0, self.target_range_m + step_m)
         in_range = self.target_range_m <= self.max_range_m
         in_beam = abs(self.target_angle_deg) <= self.fov_deg / 2
         if not (in_range and in_beam):
@@ -96,7 +113,7 @@ class RadarSensor(SensorBase):
         if offset == 0x08:
             return int(self.target_detected)
         if offset == 0x0C:
-            return int(self.angle_deg * 100) & 0xFFFFFFFF
+            return round(self.angle_deg * 100) & 0xFFFFFFFF
         return 0
 
 
