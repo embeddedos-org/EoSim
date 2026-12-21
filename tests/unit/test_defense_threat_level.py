@@ -48,3 +48,24 @@ def test_jamming_response_still_raises_red():
     for _ in range(12):
         sim.tick()
     assert sim.get_state()["threat_level"] == "red"
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_radar_scan_clears_red_left_by_jamming_response(seed):
+    """The level follows the count from radar_scan's first tick, even after red.
+
+    This pins on purpose that radar_scan replaces a ``red`` raised by an
+    earlier ``jamming_response``: the level is the current picture, not a latch.
+    """
+    random.seed(seed)
+    sim = DefenseSimulator(_VM())
+    sim.setup()
+    sim.load_scenario("jamming_response")
+    for _ in range(12):
+        sim.tick()
+    assert sim.get_state()["threat_level"] == "red"
+    sim.load_scenario("radar_scan")
+    for _ in range(50):
+        sim.tick()
+        state = sim.get_state()
+        assert state["threat_level"] == _expected(state["target_count"])

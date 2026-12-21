@@ -70,6 +70,7 @@ class DefenseSimulator:
         elif self.scenario == "radar_scan":
             self.state["radar_range_km"] = 200
             self.state["target_count"] = max(0, int(3 + random.gauss(0, 1)))
+            # The level is the current picture from this tick's count, not a latch.
             if self.state["target_count"] > 4:
                 self.state["threat_level"] = "red"
             elif self.state["target_count"] > 2:
