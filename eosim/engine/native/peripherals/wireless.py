@@ -124,6 +124,8 @@ class BLEModule(WirelessBase):
             self.enabled = bool(val & 4)
             if val & 1:
                 self.start_advertising()
+            else:
+                self.advertising = False
 
 
 class LoRaModule(WirelessBase):
