@@ -18,7 +18,7 @@ class RadarSensor(SensorBase):
     ``set_target()`` gives it one point target. One tick is ``TICK_S`` seconds
     (0.01, the step the GPS peripheral moves by): each tick the target's range
     moves by its radial velocity times ``TICK_S`` (negative closes, positive
-    opens) and stops at 0. The target moves before it is measured, so the
+    opens); a closing target stops at 0 and its velocity becomes 0 there. The target moves before it is measured, so the
     first reading after ``set_target()`` is one step on from the range given.
     The target is detected while its range is within ``max_range_m`` and its
     bearing within half of ``fov_deg`` either side of boresight. Detected, the
@@ -91,9 +91,13 @@ class RadarSensor(SensorBase):
             self.distance_m = max(0, min(self.max_range_m, self.distance_m))
             self.target_detected = self.distance_m < self.max_range_m * 0.9
             return
-        # A target cannot pass through the sensor: the range stops at 0.
+        # A target cannot pass through the sensor: it stops at 0, and a
+        # stopped target has no closing velocity left to report.
         step_m = self.target_velocity_mps * self.TICK_S
-        self.target_range_m = max(0.0, self.target_range_m + step_m)
+        self.target_range_m += step_m
+        if self.target_range_m <= 0.0:
+            self.target_range_m = 0.0
+            self.target_velocity_mps = 0.0
         in_range = self.target_range_m <= self.max_range_m
         in_beam = abs(self.target_angle_deg) <= self.fov_deg / 2
         if not (in_range and in_beam):

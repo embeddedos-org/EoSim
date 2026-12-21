@@ -134,6 +134,17 @@ def test_a_closing_target_stops_at_the_sensor():
     assert s.target_range_m == 0.0
     assert s.distance_m == 0.0
     assert s.target_detected is True
+    # Stopped is stopped: the velocity register does not go on closing.
+    assert s.velocity_mps == 0.0
+    assert s.read_reg(0x04) == 0
+
+
+def test_a_target_at_the_sensor_can_open_again():
+    s = _quiet()
+    s.set_target(0.0, radial_velocity_mps=3.0)
+    _run(s, TICKS_PER_S)
+    assert s.distance_m == pytest.approx(3.0)
+    assert _signed32(s.read_reg(0x04)) == 300
 
 
 @pytest.mark.parametrize(
