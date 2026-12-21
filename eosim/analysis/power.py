@@ -26,6 +26,11 @@ class PowerAnalyzer:
         self.profiles[name] = profile
 
     def measure(self, profile_name, mode="active", duration_s=1.0):
+        """Power and energy of ``profile_name`` in ``mode`` for ``duration_s``.
+
+        ``mode`` is ``"active"``, ``"sleep"`` or ``"deep_sleep"``; any other
+        value raises ``ValueError``. Returns ``{}`` for an unknown profile.
+        """
         p = self.profiles.get(profile_name)
         if not p:
             return {}
@@ -33,8 +38,12 @@ class PowerAnalyzer:
             current = p.current_active_ma
         elif mode == "sleep":
             current = p.current_sleep_ma
-        else:
+        elif mode == "deep_sleep":
             current = p.current_deep_sleep_ua / 1000
+        else:
+            raise ValueError(
+                f"unknown power mode {mode!r}: expected 'active', 'sleep' or 'deep_sleep'"
+            )
         power_mw = p.voltage_v * current
         energy_mwh = power_mw * duration_s / 3600
         result = {
