@@ -138,6 +138,18 @@ VALID_CLASSES = [
     "rtu",
 ]
 
+STRING_FIELDS = [
+    "name",
+    "display_name",
+    "arch",
+    "engine",
+    "class",
+    "vendor",
+    "soc",
+    "domain",
+    "modeling",
+]
+
 
 def validate_platform(data: dict) -> list[str]:
     errors = []
@@ -163,5 +175,14 @@ def validate_platform(data: dict) -> list[str]:
 
     if data.get("modeling") and data["modeling"] not in VALID_MODELING:
         errors.append("invalid modeling: {}".format(data["modeling"]))
+
+    # The registry joins and lower-cases these fields (search, filter), so a
+    # number or an empty YAML value (None) loaded from platform.yml breaks it.
+    for key in STRING_FIELDS:
+        if key not in data or isinstance(data[key], str):
+            continue
+        if data[key] is None and key in ("name", "arch", "engine"):
+            continue  # already reported as a missing required field
+        errors.append(f"{key} must be a string, got {type(data[key]).__name__}")
 
     return errors
