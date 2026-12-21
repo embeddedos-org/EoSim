@@ -96,6 +96,9 @@ class GamingSimulator:
                     entities.spawn_entity(
                         100 + i, random.uniform(0, 10), random.uniform(-10, 10), 0
                     )
+            elif entities and name == "ai_patrol":
+                for i in range(cfg.get("guard_count", 4)):
+                    entities.spawn_entity(i, random.uniform(-10, 10), random.uniform(-10, 10), 0)
             elif entities and name == "stress_test":
                 for i in range(cfg.get("entity_count", 100)):
                     entities.spawn_entity(i, random.uniform(-50, 50), random.uniform(-50, 50), 0)
