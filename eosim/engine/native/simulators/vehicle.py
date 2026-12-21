@@ -119,6 +119,13 @@ class VehicleSimulator:
                     self.state["ota_state"] = "refused_moving"
                     return
                 self.state["ota_state"] = "active"
+                # Held from the moment the update is accepted, not from the
+                # next tick: a throttle left open by the caller must not read
+                # open while ota_state reads "active".
+                throttle = self.vm.peripherals.get("throttle")
+                if throttle:
+                    throttle.target_pct = 0
+                    throttle.position_pct = 0.0
             else:
                 self.state["ota_state"] = ""
             self.scenario = name

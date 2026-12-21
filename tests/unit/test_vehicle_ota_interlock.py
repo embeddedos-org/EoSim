@@ -196,3 +196,26 @@ def test_update_is_refused_when_the_speed_is_not_known():
     never_set_up.load_scenario("ota_update")
     assert never_set_up.state["ota_state"] == "refused_moving"
     assert never_set_up.scenario == ""
+
+
+def test_an_open_throttle_reads_closed_as_soon_as_the_update_is_accepted():
+    # At rest in park with the throttle left open by the caller: the hold
+    # starts at the accepted load, before any tick runs.
+    sim = _vehicle()
+    throttle = sim.vm.peripherals["throttle"]
+    throttle.target_pct = 40
+    throttle.position_pct = 20.0
+    sim.load_scenario("ota_update")
+    assert sim.state["ota_state"] == "active"
+    assert throttle.target_pct == 0
+    assert throttle.position_pct == 0.0
+
+
+def test_a_refused_update_does_not_close_the_throttle():
+    sim = _at_speed()
+    throttle = sim.vm.peripherals["throttle"]
+    before = (throttle.target_pct, throttle.position_pct)
+    assert before != (0, 0.0)
+    sim.load_scenario("ota_update")
+    assert sim.state["ota_state"] == "refused_moving"
+    assert (throttle.target_pct, throttle.position_pct) == before
