@@ -85,6 +85,8 @@ class MaritimeSimulator:
         if not self.scenario:
             return
         if self.scenario == "autopilot_cruise":
+            # The autopilot holds the current heading: rudder amidships.
+            self.state["rudder_angle"] = 0
             target = self.SCENARIOS["autopilot_cruise"]["target_speed_knots"]
             err = target - self.state["speed_knots"]
             self.state["speed_knots"] += err * 0.1
