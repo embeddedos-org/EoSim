@@ -123,16 +123,25 @@ class IMUSensor(SensorBase):
         self.accel = [0.0, 0.0, 9.81]
         self.gyro = [0.0, 0.0, 0.0]
         self.mag = [0.25, 0.0, 0.45]
+        # Accelerometer noise is an offset from the set acceleration, not a
+        # rate: adding it every tick made a resting IMU random-walk away.
+        # _accel_offset is the noise currently in self.accel, so the set
+        # value is self.accel[i] - self._accel_offset[i] and a direct
+        # assignment to self.accel still moves it.
+        self._accel_offset = [0.0, 0.0, 0.0]
 
     def simulate_tick(self):
         super().simulate_tick()
         for i in range(3):
-            self.accel[i] += random.gauss(0, 0.02)
+            base = self.accel[i] - self._accel_offset[i]
+            self._accel_offset[i] = random.gauss(0, 0.02)
+            self.accel[i] = base + self._accel_offset[i]
             self.gyro[i] += random.gauss(0, 0.1)
             self.gyro[i] *= 0.98
 
     def set_accel(self, x: float, y: float, z: float):
         self.accel = [x, y, z]
+        self._accel_offset = [0.0, 0.0, 0.0]
 
     def set_gyro(self, x: float, y: float, z: float):
         self.gyro = [x, y, z]
