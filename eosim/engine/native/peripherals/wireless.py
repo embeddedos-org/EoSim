@@ -57,7 +57,7 @@ class WiFiModule(WirelessBase):
     def simulate_tick(self):
         if self.connected:
             self.rssi += random.gauss(0, 1)
-            self.rssi = max(-90, min(-20, int(self.rssi)))
+            self.rssi = max(-90, min(-20, round(self.rssi)))
 
     def read_reg(self, offset: int) -> int:
         if offset == 0x00:
@@ -106,7 +106,7 @@ class BLEModule(WirelessBase):
     def simulate_tick(self):
         if self.connected:
             self.rssi += random.gauss(0, 0.5)
-            self.rssi = max(-90, min(-20, int(self.rssi)))
+            self.rssi = max(-90, min(-20, round(self.rssi)))
 
     def read_reg(self, offset: int) -> int:
         if offset == 0x00:
@@ -151,7 +151,7 @@ class LoRaModule(WirelessBase):
     def simulate_tick(self):
         if self.joined:
             self.rssi += random.gauss(0, 0.5)
-            self.rssi = max(-130, min(-30, int(self.rssi)))
+            self.rssi = max(-130, min(-30, round(self.rssi)))
 
     def read_reg(self, offset: int) -> int:
         if offset == 0x00:
@@ -227,7 +227,7 @@ class RFTransceiver(WirelessBase):
     def simulate_tick(self):
         if self.enabled:
             self.rssi += random.gauss(0, 0.3)
-            self.rssi = max(-120, min(-10, int(self.rssi)))
+            self.rssi = max(-120, min(-10, round(self.rssi)))
 
     def read_reg(self, offset: int) -> int:
         if offset == 0x00:
