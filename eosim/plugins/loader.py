@@ -3,6 +3,7 @@
 """Plugin discovery and loading system."""
 
 import importlib
+import inspect
 import logging
 import os
 
@@ -39,6 +40,9 @@ class PluginLoader:
                                     isinstance(attr, type)
                                     and issubclass(attr, PluginBase)
                                     and attr is not PluginBase
+                                    # An abstract helper base cannot be instantiated;
+                                    # trying would reject the whole file.
+                                    and not inspect.isabstract(attr)
                                 ):
                                     plugin = attr()
                                     self.plugins[plugin.NAME] = plugin
