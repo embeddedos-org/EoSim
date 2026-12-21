@@ -8,20 +8,85 @@ from eosim.engine.native.peripherals.sensors import SensorBase
 
 
 class RadarSensor(SensorBase):
-    """Radar distance/velocity sensor."""
+    """Radar distance/velocity sensor.
 
-    def __init__(self, name="radar0", base_addr=0x40130000, max_range_m=200):
+    With no target set (the default) the sensor behaves as it always has: the
+    distance wanders just under the maximum range and nothing is detected.
+
+    ``set_target()`` gives it one point target. One tick is one second, as for
+    the GPS: each tick the target's range moves by its radial velocity
+    (negative closes, positive opens). The target is detected while its range
+    is within ``max_range_m`` and its bearing within half of ``fov_deg`` either
+    side of boresight. Detected, the registers read the measured range (true
+    range plus Gaussian noise of ``noise_m``), the radial velocity and the
+    bearing. Not detected, they read "nothing there": maximum range, 0, 0.
+
+    Registers (little-endian, signed values in two's complement):
+    0x00 range, cm; 0x04 radial velocity, cm/s; 0x08 detected, 0 or 1;
+    0x0C bearing, 0.01 degree.
+    """
+
+    def __init__(
+        self,
+        name="radar0",
+        base_addr=0x40130000,
+        max_range_m=200,
+        fov_deg=120.0,
+        noise_m=0.2,
+    ):
         super().__init__(name, base_addr)
         self.distance_m = max_range_m
         self.velocity_mps = 0
+        self.angle_deg = 0.0
         self.max_range_m = max_range_m
+        self.fov_deg = fov_deg
+        self.noise_m = noise_m
+        self.target_detected = False
+        # The target's true state; None until set_target().
+        self.target_range_m = None
+        self.target_velocity_mps = 0.0
+        self.target_angle_deg = 0.0
+
+    def set_target(self, range_m, radial_velocity_mps=0.0, angle_deg=0.0):
+        """Place one point target. It is measured from the next tick on."""
+        if range_m < 0:
+            raise ValueError("range_m must be 0 or more")
+        self.target_range_m = float(range_m)
+        self.target_velocity_mps = float(radial_velocity_mps)
+        self.target_angle_deg = float(angle_deg)
+
+    def clear_target(self):
+        """Remove the target. The registers read "nothing there" at once."""
+        self.target_range_m = None
+        self.target_velocity_mps = 0.0
+        self.target_angle_deg = 0.0
+        self._nothing_there()
+
+    def _nothing_there(self):
+        self.distance_m = self.max_range_m
+        self.velocity_mps = 0
+        self.angle_deg = 0.0
         self.target_detected = False
 
     def simulate_tick(self):
         super().simulate_tick()
-        self.distance_m += random.gauss(0, 0.2)
-        self.distance_m = max(0, min(self.max_range_m, self.distance_m))
-        self.target_detected = self.distance_m < self.max_range_m * 0.9
+        if self.target_range_m is None:
+            self.distance_m += random.gauss(0, 0.2)
+            self.distance_m = max(0, min(self.max_range_m, self.distance_m))
+            self.target_detected = self.distance_m < self.max_range_m * 0.9
+            return
+        # A target cannot pass through the sensor: the range stops at 0.
+        self.target_range_m = max(0.0, self.target_range_m + self.target_velocity_mps)
+        in_range = self.target_range_m <= self.max_range_m
+        in_beam = abs(self.target_angle_deg) <= self.fov_deg / 2
+        if not (in_range and in_beam):
+            self._nothing_there()
+            return
+        measured = self.target_range_m + random.gauss(0, self.noise_m)
+        self.distance_m = max(0.0, min(self.max_range_m, measured))
+        self.velocity_mps = self.target_velocity_mps
+        self.angle_deg = self.target_angle_deg
+        self.target_detected = True
 
     def read_reg(self, offset):
         if offset == 0x00:
@@ -30,6 +95,8 @@ class RadarSensor(SensorBase):
             return int(self.velocity_mps * 100) & 0xFFFFFFFF
         if offset == 0x08:
             return int(self.target_detected)
+        if offset == 0x0C:
+            return int(self.angle_deg * 100) & 0xFFFFFFFF
         return 0
 
 
