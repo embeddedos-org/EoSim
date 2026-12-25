@@ -33,6 +33,7 @@ class TestPerformanceBenchmarks(unittest.TestCase):
         # A tick advances the rover by 10 ms of simulated time, so 10 ms is
         # the limit: beyond it the simulator falls behind a clock. It costs
         # tens of microseconds, which leaves room for a slow shared runner.
+        # CPU time, not wall time: waiting for a busy runner does not count.
         # Best of three passes, so one noisy pass does not decide.
         simulated_s = 0.01
         ticks = 1000
@@ -41,10 +42,10 @@ class TestPerformanceBenchmarks(unittest.TestCase):
         rover.set_cmd_vel(0.5, 0.1)
         passes = []
         for _ in range(3):
-            t0 = time.perf_counter()
+            t0 = time.process_time()
             for _ in range(ticks):
                 rover.tick()
-            passes.append((time.perf_counter() - t0) / ticks)
+            passes.append((time.process_time() - t0) / ticks)
         best_s = min(passes)
         print(f"Rover tick (best of 3): {best_s * 1e6:.2f} us for {simulated_s * 1e6:.0f} us simulated")
         # The ticks timed above did move the rover, by speed * simulated time.
