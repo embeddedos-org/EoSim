@@ -1,15 +1,19 @@
 # SPDX-License-Identifier: MIT
 """Tests for the EoSim ROS 2 bridge and the rover topic contract.
 
-All tests run on the loopback transport: CI has no ROS installation,
-and the rclpy path is skipped (not failed, not faked) when rclpy is
-absent. The loopback bus is process-local, so each test disconnects
+The tests run on the loopback transport: CI has no ROS installation,
+and the tests that need rclpy are skipped when it is absent. The one
+exception is marked: it puts stand-ins for rclpy and geometry_msgs
+under the bridge to pin what the bridge hands to the rover on that
+path, and proves nothing about ROS itself. The loopback bus is process-local, so each test disconnects
 its bridges to avoid cross-test delivery.
 
 Tracks: https://github.com/embeddedos-org/EoSim/issues/52
 """
 
 import math
+import sys
+import types
 
 import pytest
 
@@ -222,3 +226,69 @@ def test_adapter_ignores_malformed_cmd_vel(bridge, rover):
     rover.tick()
     assert rover.state["speed_mps"] == 0
     assert adapter.last_error is not None
+
+
+class _Twist:
+    """Attribute-shaped like geometry_msgs/msg/Twist, not dict-shaped."""
+
+    def __init__(self, linear_x=0.0, angular_z=0.0):
+        self.linear = types.SimpleNamespace(x=linear_x, y=0.0, z=0.0)
+        self.angular = types.SimpleNamespace(x=0.0, y=0.0, z=angular_z)
+
+
+@pytest.fixture
+def rclpy_bridge(monkeypatch):
+    """A bridge on the rclpy path over stand-in modules (no ROS involved).
+
+    ``deliver(msg)`` does what a spinning rclpy node does: it calls the
+    subscription callback with the message object as its only argument.
+    """
+    callbacks = []
+    node = types.SimpleNamespace(
+        create_subscription=lambda cls, topic, cb, qos: callbacks.append(cb),
+        destroy_node=lambda: None,
+    )
+    fake_rclpy = types.ModuleType("rclpy")
+    fake_rclpy.init = lambda: None
+    fake_rclpy.shutdown = lambda: None
+    fake_rclpy.create_node = lambda name: node
+    fake_msg = types.ModuleType("geometry_msgs.msg")
+    fake_msg.Twist = _Twist
+    monkeypatch.setitem(sys.modules, "rclpy", fake_rclpy)
+    monkeypatch.setitem(sys.modules, "geometry_msgs", types.ModuleType("geometry_msgs"))
+    monkeypatch.setitem(sys.modules, "geometry_msgs.msg", fake_msg)
+    b = ROS2Bridge("test_rclpy_bridge")
+    assert b.connect(transport="rclpy") is True
+    b.deliver = lambda msg: [cb(msg) for cb in callbacks]
+    yield b
+    b.disconnect()
+
+
+def test_twist_message_drives_the_rover_on_the_rclpy_path(rclpy_bridge, rover):
+    adapter = RoverTopicAdapter(rclpy_bridge, rover)
+    rclpy_bridge.deliver(_Twist(linear_x=0.5, angular_z=0.1))
+    assert adapter.last_error is None
+    rover.tick()
+    assert rover.state["speed_mps"] == 0.5
+    assert rover.state["heading_deg"] == pytest.approx(math.degrees(0.1) * 0.01)
+
+
+@pytest.mark.parametrize(
+    "msg, error",
+    [
+        (types.SimpleNamespace(data="forward"), "must be a Twist or a dict"),
+        (None, "must be a Twist or a dict"),
+        (_Twist(linear_x="fast"), "must be numbers"),
+        (_Twist(linear_x=float("nan")), "must be finite"),
+        (_Twist(angular_z=float("inf")), "must be finite"),
+    ],
+)
+def test_a_message_that_is_no_twist_keeps_the_previous_command(
+    rclpy_bridge, rover, msg, error
+):
+    adapter = RoverTopicAdapter(rclpy_bridge, rover)
+    rclpy_bridge.deliver(_Twist(linear_x=0.5))
+    rclpy_bridge.deliver(msg)
+    assert error in adapter.last_error
+    rover.tick()
+    assert rover.state["speed_mps"] == 0.5
