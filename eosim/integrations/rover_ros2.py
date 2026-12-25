@@ -125,13 +125,14 @@ class RoverTopicAdapter:
         try:
             linear_x = float(linear_x)
             angular_z = float(angular_z)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
             # A malformed cmd_vel is ignored, not applied: the rover keeps
             # its previous command instead of stopping or swerving.
             self.last_error = "cmd_vel linear.x/angular.z must be numbers"
             return
-        if not (math.isfinite(linear_x) and math.isfinite(angular_z)):
-            # One NaN would stay in the rover's position until reset().
+        if not (math.isfinite(linear_x) and math.isfinite(math.degrees(angular_z))):
+            # One NaN would stay in the rover's position until reset(). The
+            # rover turns in degrees, so that is what must be finite.
             self.last_error = "cmd_vel linear.x/angular.z must be finite"
             return
         try:

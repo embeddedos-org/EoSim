@@ -281,6 +281,8 @@ def test_twist_message_drives_the_rover_on_the_rclpy_path(rclpy_bridge, rover):
         (_Twist(linear_x="fast"), "must be numbers"),
         (_Twist(linear_x=float("nan")), "must be finite"),
         (_Twist(angular_z=float("inf")), "must be finite"),
+        (_Twist(angular_z=1e308), "must be finite"),
+        (_Twist(linear_x=10**400), "must be numbers"),
     ],
 )
 def test_a_message_that_is_no_twist_keeps_the_previous_command(
