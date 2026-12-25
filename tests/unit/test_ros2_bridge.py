@@ -292,3 +292,15 @@ def test_a_message_that_is_no_twist_keeps_the_previous_command(
     assert error in adapter.last_error
     rover.tick()
     assert rover.state["speed_mps"] == 0.5
+
+
+def test_a_non_finite_command_is_refused_on_loopback_too(bridge, rover):
+    adapter = RoverTopicAdapter(bridge, rover)
+    bridge.publish(
+        CMD_VEL_TOPIC,
+        "geometry_msgs/msg/Twist",
+        {"linear": {"x": float("nan")}, "angular": {"z": 0.0}},
+    )
+    assert "must be finite" in adapter.last_error
+    rover.tick()
+    assert rover.state["position_x"] == 0
