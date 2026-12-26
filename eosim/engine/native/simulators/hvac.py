@@ -71,6 +71,9 @@ class HVACSimulator:
             self.state["room_temp_c"] -= 0.1
             self.state["compressor_on"] = True
             self.state["fan_speed_pct"] = 70
+        elif self.state["mode"] == "defrost":
+            # _apply_scenario() sets the defrost compressor duty cycle; keep it.
+            self.state["fan_speed_pct"] = max(0, self.state["fan_speed_pct"] - 5)
         else:
             self.state["compressor_on"] = False
             self.state["fan_speed_pct"] = max(0, self.state["fan_speed_pct"] - 5)
