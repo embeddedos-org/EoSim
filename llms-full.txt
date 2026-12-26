@@ -891,6 +891,9 @@ artifacts = collect_artifacts(sim_result)
 generate_junit(check_results, output_path="out/reports/junit.xml")
 ```
 
+`collect_artifacts` writes `<platform>-report.json` into `output_dir` and raises
+`ValueError` when the result's platform name contains a path separator or drive.
+
 ---
 
 ## Job Queue (`eosim.core.jobs`)
