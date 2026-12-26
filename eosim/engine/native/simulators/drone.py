@@ -174,7 +174,9 @@ class DroneSimulator:
         if mode == "ALT_HOLD" or mode == "LOITER" or mode == "WAYPOINT":
             alt_error = self._target_alt - self.state.get("altitude_m", 0)
             alt_correction = self._pid_compute(self._pid_alt, alt_error)
-            base_throttle = 50 + max(-30, min(30, alt_correction))
+            # Start from the throttle at which lift cancels gravity in the vertical model below.
+            hover_throttle = 50 + 0.098 / 0.02
+            base_throttle = hover_throttle + max(-30, min(30, alt_correction))
 
         if mode == "STABILIZE":
             roll_error = 0 - self.state.get("roll_deg", 0)
