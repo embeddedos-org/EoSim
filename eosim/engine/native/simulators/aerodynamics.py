@@ -99,6 +99,9 @@ class AerodynamicsSimulator:
                 tunnel = self.vm.peripherals.get("wind_tunnel")
                 if tunnel:
                     tunnel.set_airspeed(cfg["airspeed_mps"])
+                fan = self.vm.peripherals.get("fan")
+                if fan:
+                    fan.target_speed_rpm = int(cfg["airspeed_mps"] * 100)
 
     def tick(self):
         self.tick_count += 1
@@ -182,6 +185,8 @@ class AerodynamicsSimulator:
             target_speed = target_mach * 340
             if tunnel:
                 tunnel.set_airspeed(target_speed)
+            if fan:
+                fan.target_speed_rpm = int(target_speed * 100)
             self.state["aoa_deg"] = cfg.get("aoa_deg", 0)
 
     def get_state(self):
