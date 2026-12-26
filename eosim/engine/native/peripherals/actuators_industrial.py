@@ -54,6 +54,8 @@ class DrillMotor(ActuatorBase):
         if self.rpm > 0:
             self.depth_m += 0.001
             self.torque_nm = self.rpm * 0.1 + random.gauss(0, 1)
+        else:
+            self.torque_nm = 0.0
 
 
 class PrintHead(ActuatorBase):
