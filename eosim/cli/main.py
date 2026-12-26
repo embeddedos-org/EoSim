@@ -1111,6 +1111,9 @@ def hil_monitor(adapter, target, gdb_port):
             time.sleep(0.5)
     except KeyboardInterrupt:
         pass
+    except Exception as e:
+        click.echo(f"Connection failed: {e}", err=True)
+        sys.exit(1)
     finally:
         session.stop()
 
