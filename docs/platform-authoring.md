@@ -222,7 +222,8 @@ links:
 
 The CLI has no cluster command (`eosim run` has no `--cluster` option). Load and
 check a cluster file through the Python API in `eosim/core/cluster.py`, which
-validates node names and platform names. It does not start the nodes.
+validates node names, platform names and that every link's `from` and `to` name
+a node in the cluster. It does not start the nodes.
 
 ```python
 from eosim.core.cluster import Cluster
