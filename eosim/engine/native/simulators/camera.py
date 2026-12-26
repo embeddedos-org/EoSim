@@ -67,6 +67,7 @@ class HomeCameraSimulator:
         elif name == "night_vision":
             self.state["night_mode"] = True
             self.state["ir_active"] = True
+            self._darken()
 
     def tick(self):
         self.tick_count += 1
@@ -111,7 +112,8 @@ class HomeCameraSimulator:
             elif self._motion_cooldown <= 0:
                 self.state["motion_detected"] = False
         elif self.scenario == "night_vision":
-            pass
+            # Keep the scene dark so the auto night-vision logic in tick() holds IR on.
+            self._darken()
         elif self.scenario == "live_stream":
             fps = self.SCENARIOS["live_stream"]["fps"]
             self.state["stream_fps"] = fps
@@ -129,6 +131,11 @@ class HomeCameraSimulator:
         elif self.scenario == "two_way_audio":
             if self._scenario_step == 5:
                 self.state["recording"] = True
+
+    def _darken(self):
+        light = self.vm.peripherals.get("light0")
+        if light:
+            light.set_value(2.0)
 
     def get_state(self) -> dict:
         return dict(self.state)
