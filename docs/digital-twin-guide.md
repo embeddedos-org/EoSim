@@ -32,7 +32,7 @@ twin = DigitalTwin('engine_ecu_001', sim)
 state = twin.sync()
 print(f"Current state: {state}")
 
-# Predict future (runs simulation forward)
+# Predict future (runs a copy of the simulation forward; the twin is unchanged)
 predictions = twin.predict(steps=100)
 print(f"Predicted speed in 100 ticks: {predictions[-1].get('speed_kmh', 'N/A')}")
 
