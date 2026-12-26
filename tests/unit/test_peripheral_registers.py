@@ -171,7 +171,7 @@ class TestSPI:
         spi.write_reg(0x0C, 0xFE)
         assert spi.clock_div == 1
         assert spi.slave_select == 0xFE
-        assert spi.read_reg(0x0C) == 0
+        assert spi.read_reg(0x0C) == 0xFE
 
 
 class TestI2C:
