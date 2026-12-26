@@ -101,6 +101,11 @@ def cli():
 )
 def list_platforms(arch, vendor, platform_class, engine, domain, group_by_field, fmt):
     """List available simulation platforms."""
+    # Grouped output is a sequence of headed tables, which has no JSON or CSV
+    # form; refuse the combination rather than print a table where the caller
+    # asked for machine-readable output.
+    if group_by_field and fmt != "table":
+        raise click.UsageError("--group-by only works with --format table")
     reg = _load_registry()
     platforms = reg.filter(
         arch=arch,
