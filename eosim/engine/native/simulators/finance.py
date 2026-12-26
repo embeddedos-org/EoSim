@@ -38,7 +38,8 @@ class FinanceSimulator:
         "earnings_report": {
             "event_tick": 50,
             "gap_pct": 0.08,
-            "volatility": 0.03,
+            # Applied at event_tick, not at load: "volatility" would set it from step 0.
+            "event_volatility": 0.03,
             "description": "Earnings surprise with gap and vol spike",
         },
         "monte_carlo_risk": {
@@ -150,7 +151,7 @@ class FinanceSimulator:
             if self._scenario_step == event_tick and market:
                 gap_pct = cfg.get("gap_pct", 0.08)
                 market.price *= 1 + gap_pct
-                market.volatility = cfg.get("volatility", 0.03)
+                market.volatility = cfg.get("event_volatility", 0.03)
 
     def get_state(self) -> dict:
         return dict(self.state)
