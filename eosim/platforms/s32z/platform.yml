@@ -1,6 +1,6 @@
 name: s32z
 display_name: NXP S32Z270
-arch: arm64
+arch: arm
 engine: eosim
 class: safety
 vendor: NXP
