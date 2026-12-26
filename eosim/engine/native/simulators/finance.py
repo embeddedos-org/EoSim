@@ -113,7 +113,10 @@ class FinanceSimulator:
             self.state["high"] = max(self.state["high"], market.price)
             self.state["low"] = min(self.state["low"], market.price)
 
-        if orderbook:
+        # The spread of the bid/ask the state reports (the order book's level prices never move).
+        if market:
+            self.state["spread"] = round(market.ask - market.bid, 4)
+        elif orderbook:
             self.state["spread"] = round(orderbook.spread, 4)
 
         if trader:
