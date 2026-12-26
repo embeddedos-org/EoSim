@@ -116,7 +116,8 @@ class OilGasSimulator:
             self.state["compressor_rpm"] = 3600
             self.state["pressure_psi"] = min(3000, self.state["pressure_psi"] + 10)
         elif self.scenario == "pig_run":
-            self.state["pipeline_integrity"] -= 0.01
+            # A percentage: it stops at 0 rather than going negative.
+            self.state["pipeline_integrity"] = max(0.0, self.state["pipeline_integrity"] - 0.01)
         self._scenario_step += 1
 
     def get_state(self) -> dict:
