@@ -1288,7 +1288,7 @@ def simulator_products():
 
 @simulator_group.command("run")
 @click.argument("product_type")
-@click.option("--ticks", default=100, help="Number of simulation ticks")
+@click.option("--ticks", default=100, type=click.IntRange(min=1), help="Number of simulation ticks")
 @click.option("--scenario", default="", help="Load a named scenario")
 def simulator_run(product_type, ticks, scenario):
     """Run a product simulator interactively."""
