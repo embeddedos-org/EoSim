@@ -1030,7 +1030,7 @@ class TestCryptoEngine:
         assert c.read_reg(0x00) == 0
         c.compute_hash(b"abc")
         assert c.read_reg(0x00) == 0b10
-        assert c.read_reg(0x08) == hash(b"abc") & MASK32
+        assert c.read_reg(0x08) == 0xBA7816BF  # SHA-256("abc")[:4]
         assert c.read_reg(0x0C) == 256
         assert c.read_reg(0x10) == 0
         assert c.operations_done == 1

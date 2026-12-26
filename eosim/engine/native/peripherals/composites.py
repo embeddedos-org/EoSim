@@ -2,6 +2,7 @@
 # Copyright (c) 2026 EoS Project
 """Composite / domain-specific peripherals for EoSim simulation."""
 
+import hashlib
 import random
 import time
 
@@ -188,7 +189,9 @@ class CryptoEngine(CompositeBase):
         return result
 
     def compute_hash(self, data: bytes):
-        self.hash_value = hash(data) & 0xFFFFFFFF
+        # First 32 bits of SHA-256: deterministic across runs, unlike the
+        # per-process salted built-in hash().
+        self.hash_value = int.from_bytes(hashlib.sha256(data).digest()[:4], "big")
         self.hash_ready = True
         self.operations_done += 1
 
