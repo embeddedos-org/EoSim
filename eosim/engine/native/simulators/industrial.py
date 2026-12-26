@@ -144,7 +144,10 @@ class IndustrialSimulator:
 
         if self.state["e_stop"]:
             self.state["mode"] = "E_STOP"
-        elif motor and motor.enabled:
+        elif (motor and motor.enabled) or (
+            # batch_mixing drives the valve, not the motor.
+            self.scenario == "batch_mixing" and not self.state["batch_complete"]
+        ):
             self.state["mode"] = "RUNNING"
         elif self.state["mode"] != "FAILOVER":
             self.state["mode"] = "IDLE"
