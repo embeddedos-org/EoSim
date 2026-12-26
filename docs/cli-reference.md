@@ -81,7 +81,7 @@ Run validation tests for a platform.
 | Option | Description |
 |--------|-------------|
 | `--timeout INTEGER` | Test timeout in seconds |
-| `--junit / --no-junit` | Generate JUnit XML (default: enabled) |
+| `--junit / --no-junit` | Write JUnit XML, one test case per check, to `out/reports/junit.xml` under the current directory (default: disabled) |
 
 ### `eosim validate [CONFIG]`
 

@@ -525,10 +525,34 @@ def _run_eosim(p, platform, headless, timeout, log_file, firmware=None):
     sys.exit(1)
 
 
+JUNIT_REPORT = os.path.join("out", "reports", "junit.xml")
+
+
+def _write_check_junit(platform, results, path=JUNIT_REPORT):
+    """Write one JUnit <testsuite> for PLATFORM, one <testcase> per check result.
+
+    Built with ElementTree rather than eosim.artifacts.generate_junit(): that
+    helper models one test case per platform run, with a fixed failure text, and
+    interpolates names into attributes unescaped (#133), while check names such
+    as "timeout <= 30s" contain characters that must be escaped.
+    """
+    import xml.etree.ElementTree as ET
+
+    failures = sum(1 for r in results if not r.passed)
+    suite = ET.Element("testsuite", name=platform, tests=str(len(results)), failures=str(failures))
+    for r in results:
+        case = ET.SubElement(suite, "testcase", classname=platform, name=r.name)
+        if not r.passed:
+            ET.SubElement(case, "failure", message=r.message)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    ET.ElementTree(suite).write(path, encoding="utf-8", xml_declaration=True)
+    return path
+
+
 @cli.command()
 @click.argument("platform")
 @click.option("--timeout", default=60, help="Boot timeout")
-@click.option("--junit/--no-junit", default=False, help="Output JUnit XML")
+@click.option("--junit/--no-junit", default=False, help="Write JUnit XML to " + JUNIT_REPORT)
 def test(platform, timeout, junit):
     """Run validation tests for a platform."""
     cfg_path, p = _find_platform(platform)
@@ -547,6 +571,8 @@ def test(platform, timeout, junit):
         click.echo("  [CHECK] {}: {}".format(ctype, c.get("value", c.get("seconds", ""))))
     if not checks:
         click.echo("Result: 0/0 passed")
+        if junit:
+            click.echo("JUnit XML: " + _write_check_junit(platform, []))
         return
 
     # Previously every listed check was counted as passed without the
@@ -564,6 +590,8 @@ def test(platform, timeout, junit):
         click.echo("  [{}] {}: {}".format("PASS" if r.passed else "FAIL", r.name, r.message))
         passed += r.passed
     click.echo("Result: %d/%d passed" % (passed, len(results)))
+    if junit:
+        click.echo("JUnit XML: " + _write_check_junit(platform, results))
     if passed != len(results):
         sys.exit(1)
 
