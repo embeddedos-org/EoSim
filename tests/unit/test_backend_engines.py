@@ -122,6 +122,18 @@ class TestRenodeEngine:
         res = RenodeEngine.run(make_platform(tmp_path, resc="b.resc"), timeout=7)
         assert (res.success, res.stdout) == (True, "Timeout after 7s")
 
+    def test_timeout_keeps_console_output(self, tmp_path, monkeypatch, fake_run):
+        """A guest still running at the timeout keeps what it printed."""
+        (tmp_path / "b.resc").write_text("")
+        monkeypatch.setattr(backend.shutil, "which", which_map({"renode": "/opt/renode"}))
+        fake_run.side_effect = subprocess.TimeoutExpired(
+            cmd="renode", timeout=7, output=b"uart: buildroot login:", stderr=b"warn\n"
+        )
+        res = RenodeEngine.run(make_platform(tmp_path, resc="b.resc"), timeout=7)
+        assert res.stdout == "uart: buildroot login:\nTimeout after 7s"
+        assert res.stderr == "warn\n"
+        assert res.boot_detected is True
+
 
 QEMU_ARM = "/usr/bin/qemu-system-arm"
 
@@ -224,6 +236,28 @@ class TestQemuEngine:
         assert res.stdout == "Timeout after 4s (normal for boot)"
         text = log.read_text(encoding="utf-8")
         assert "Engine: qemu-system-arm" in text and "STDERR" not in text
+
+    def test_timeout_keeps_console_output(self, tmp_path, monkeypatch, fake_run):
+        """Booting guests rarely exit: the timeout is how a boot run ends, and
+        the console it printed is what serial_contains and boot_detected read."""
+        monkeypatch.setattr(backend.shutil, "which", which_map({"qemu-system-arm": QEMU_ARM}))
+        fake_run.side_effect = subprocess.TimeoutExpired(
+            cmd="qemu", timeout=4, output=b"Linux booted\nbuildroot login:\n", stderr=b"\xffw"
+        )
+        log = tmp_path / "q.log"
+        res = QemuEngine.run(make_platform(tmp_path, qemu=QemuConfig(extra_args=[])), 4, str(log))
+        assert res.stdout == "Linux booted\nbuildroot login:\nTimeout after 4s (normal for boot)"
+        assert res.stderr == "\ufffdw"            # undecodable bytes do not raise
+        assert res.boot_detected is True
+        assert "buildroot login:" in log.read_text(encoding="utf-8")
+
+    def test_timeout_keeps_text_output_as_is(self, tmp_path, monkeypatch, fake_run):
+        """On Windows the captured output is already str."""
+        monkeypatch.setattr(backend.shutil, "which", which_map({"qemu-system-arm": QEMU_ARM}))
+        fake_run.side_effect = subprocess.TimeoutExpired(cmd="qemu", timeout=4, output="login:")
+        res = QemuEngine.run(make_platform(tmp_path, qemu=QemuConfig(extra_args=[])), 4)
+        assert res.stdout == "login:\nTimeout after 4s (normal for boot)"
+        assert res.stderr == ""
 
     def test_binary_vanishes_between_lookup_and_exec(self, tmp_path, monkeypatch, fake_run):
         monkeypatch.setattr(backend.shutil, "which", which_map({"qemu-system-arm": QEMU_ARM}))
