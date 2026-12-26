@@ -76,6 +76,12 @@ class LaunchVehicleSimulator:
             self.state["altitude_km"] += self.state["velocity_mps"] * math.sin(angle) * 0.0001
             self.state["altitude_km"] = max(0, self.state["altitude_km"])
             self.state["fuel_pct"] = max(0, self.state["fuel_pct"] - 0.05)
+        else:
+            # Unpowered flight is not integrated (velocity and altitude hold),
+            # so report no acceleration; an empty tank produces no thrust.
+            self.state["acceleration_g"] = 0
+            if self.state["fuel_pct"] <= 0:
+                self.state["thrust_kn"] = 0
         pressure = self.vm.peripherals.get("pressure0")
         if pressure:
             alt_m = self.state["altitude_km"] * 1000
