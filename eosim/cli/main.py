@@ -690,12 +690,15 @@ def doctor():
     click.echo()
 
     click.echo("Simulation Engines:")
+    # The four architecture rows were the constant "available", so they said
+    # OK on a machine without the QEMU that `eosim run` needs for them (#142).
+    # They are QEMU rows: probe each binary with the lookup _run_qemu uses.
     checks = [
         ("EoSim native", "built-in", False),
-        ("EoSim (x86_64)", "available", False),
-        ("EoSim (aarch64)", "available", False),
-        ("EoSim (arm)", "available", False),
-        ("EoSim (riscv64)", "available", False),
+        ("QEMU (x86_64)", _find_qemu("qemu-system-x86_64"), False),
+        ("QEMU (aarch64)", _find_qemu("qemu-system-aarch64"), False),
+        ("QEMU (arm)", _find_qemu("qemu-system-arm"), False),
+        ("QEMU (riscv64)", _find_qemu("qemu-system-riscv64"), False),
         ("Renode", env.resolve_renode(), False),
     ]
     for name, path, required in checks:
