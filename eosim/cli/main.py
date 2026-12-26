@@ -826,12 +826,28 @@ def eos_find():
         click.echo("EoS source not found. Set EOS_SOURCE env var or clone to ./eos")
 
 
+_EOS_SOURCE_PATH = click.Path(exists=True, file_okay=False)
+
+
+def _require_eos_tree(source):
+    """Exit 1 unless an explicit --source is an EoS tree (has CMakeLists.txt).
+
+    find_eos_source() only returns directories that pass this test; an explicit
+    --source was used as given, so a wrong directory got an eosim-build/
+    directory created inside it before cmake failed.
+    """
+    if source and not os.path.isfile(os.path.join(source, "CMakeLists.txt")):
+        click.echo("Not an EoS source tree (no CMakeLists.txt): " + source, err=True)
+        sys.exit(1)
+
+
 @eos.command("build")
-@click.option("--source", default=None, help="EoS source directory")
+@click.option("--source", default=None, type=_EOS_SOURCE_PATH, help="EoS source directory")
 def eos_build(source):
     """Build EoS from source."""
     from eosim.integrations.eos_runner import build_eos, find_eos_source
 
+    _require_eos_tree(source)
     src = source or find_eos_source()
     if not src:
         click.echo("EoS source not found", err=True)
@@ -847,12 +863,13 @@ def eos_build(source):
 
 
 @eos.command("test")
-@click.option("--source", default=None, help="EoS source directory")
+@click.option("--source", default=None, type=_EOS_SOURCE_PATH, help="EoS source directory")
 @click.option("--verbose", "-v", is_flag=True, help="Show test output")
 def eos_test(source, verbose):
     """Build and run all EoS unit tests."""
     from eosim.integrations.eos_runner import find_eos_source, run_eos_tests
 
+    _require_eos_tree(source)
     src = source or find_eos_source()
     if not src:
         click.echo("EoS source not found", err=True)
