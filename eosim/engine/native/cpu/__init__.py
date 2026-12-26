@@ -66,12 +66,18 @@ class CPUSimulator:
         self.strict_undefined: bool = True
         self.undefined_count: int = 0
         self.last_undefined: Optional[tuple] = None
+        # Set when step() halts the core because state.cycles reached
+        # max_instructions, as opposed to the program halting itself (UDF).
+        # Both leave state.halted True; callers that report how a run ended
+        # must not call this one a clean halt.
+        self.instruction_limit_reached: bool = False
 
     def reset(self, entry: int = 0, stack: int = 0x20000000):
         self.state.reset(entry, stack)
         self.trace_log.clear()
         self.undefined_count = 0
         self.last_undefined = None
+        self.instruction_limit_reached = False
 
     def step(self) -> bool:
         if self.state.halted:
@@ -92,6 +98,8 @@ class CPUSimulator:
         self.state.pc += 4
         self.state.cycles += 1
         if self.state.cycles >= self.max_instructions:
+            if not self.state.halted:
+                self.instruction_limit_reached = True
             self.state.halted = True
         return not self.state.halted
 

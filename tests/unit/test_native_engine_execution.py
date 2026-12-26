@@ -282,3 +282,54 @@ class TestTimeout:
 
         assert r["reason"] in ("timeout", "cycle-limit")
         assert r["success"] is False
+
+
+class TestInstructionCap:
+    """The CPU's own max_instructions cap is a budget, not a halt.
+
+    CPUSimulator.step() halts the core when state.cycles reaches
+    max_instructions (1,000,000 by default). VirtualMachine.run() reported any
+    halt without an undefined opcode as reason 'halted', success True, so a
+    program looping forever "succeeded" once it hit the cap: in one run of
+    max_cycles >= 1,000,000, or in the 11th 100,000-cycle run on the same VM.
+    """
+
+    BRANCH_TO_SELF = 0xEAFFFFFE   # B . — never halts on its own
+
+    def test_runaway_loop_stopped_by_the_cap_is_not_success(self):
+        vm = _vm(arm(self.BRANCH_TO_SELF))
+        vm.cpu.max_instructions = 50
+        r = vm.run(max_cycles=1000, timeout_s=5)
+
+        assert r["cycles"] == 50
+        assert r["reason"] == "cycle-limit"
+        assert r["success"] is False
+
+    def test_later_run_on_a_capped_cpu_is_not_success(self):
+        vm = _vm(arm(self.BRANCH_TO_SELF))
+        vm.cpu.max_instructions = 50
+        vm.run(max_cycles=40, timeout_s=5)          # under the cap
+        r2 = vm.run(max_cycles=40, timeout_s=5)     # crosses it
+        r3 = vm.run(max_cycles=40, timeout_s=5)     # core already capped
+
+        assert (r2["reason"], r2["success"]) == ("cycle-limit", False)
+        assert (r3["reason"], r3["success"]) == ("cycle-limit", False)
+
+    def test_udf_on_the_last_allowed_instruction_is_still_a_halt(self):
+        vm = _vm(arm(mov_imm(0, 1), UDF))
+        vm.cpu.max_instructions = 2                 # UDF retires as instruction 2
+        r = vm.run(max_cycles=1000, timeout_s=5)
+
+        assert (r["reason"], r["success"]) == ("halted", True)
+        assert vm.cpu.instruction_limit_reached is False
+
+    def test_reset_clears_the_cap_flag(self):
+        vm = _vm(arm(self.BRANCH_TO_SELF))
+        vm.cpu.max_instructions = 10
+        vm.run(max_cycles=100, timeout_s=5)
+        assert vm.cpu.instruction_limit_reached is True
+
+        vm.load_binary(arm(UDF), addr=FLASH)        # resets the CPU
+        r = vm.run(max_cycles=100, timeout_s=5)
+        assert vm.cpu.instruction_limit_reached is False
+        assert (r["reason"], r["success"]) == ("halted", True)
