@@ -140,6 +140,11 @@ VALID_CLASSES = [
 
 
 def validate_platform(data: dict) -> list[str]:
+    # yaml.safe_load gives None for an empty file and a list or scalar for
+    # other documents; none of them is a platform config.
+    if not isinstance(data, dict):
+        return [f"platform config must be a mapping, got {type(data).__name__}"]
+
     errors = []
 
     if "name" not in data or not data.get("name"):

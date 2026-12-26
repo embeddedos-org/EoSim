@@ -140,6 +140,9 @@ else:
     print("Valid!")
 ```
 
+Data that is not a mapping (an empty file loads as `None`, a YAML list as a
+`list`) returns one error, `platform config must be a mapping, got <type>`.
+
 ### Valid Values
 
 | Constant | Values |
