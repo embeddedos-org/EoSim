@@ -50,6 +50,10 @@ class AutomotiveV2XSimulator:
             self.scenario = name
             self._scenario_step = 0
             self.state["scenario"] = name
+            # emergency_vehicle and platooning raise these; put back the
+            # setup() values so a later scenario does not inherit them.
+            self.state["message_rate_hz"] = 10
+            self.state["range_m"] = 300
 
     def tick(self):
         self.tick_count += 1
