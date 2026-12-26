@@ -27,7 +27,9 @@ class DigitalTwin:
         return state
 
     def get_history(self, last_n=100):
-        return self.history[-last_n:]
+        """The last ``last_n`` synced states, oldest first; none when ``last_n`` <= 0."""
+        # history[-0:] is the whole list, so zero (and negatives) must not reach the slice.
+        return self.history[-last_n:] if last_n > 0 else []
 
     def predict(self, steps=10):
         states = []
