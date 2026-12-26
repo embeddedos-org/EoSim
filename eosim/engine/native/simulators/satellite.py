@@ -82,6 +82,13 @@ class SatelliteSimulator:
             rf = self.vm.peripherals.get("rf0")
             if rf:
                 rf.enabled = True
+            # tick() derives ground_contact from the orbit position, so
+            # outside a contact window the next tick would leave COMMS at
+            # once. Move the orbit forward to the start of the next window;
+            # inside a window the pass carries on where it is.
+            position = (self.tick_count + 1 + self._orbit_offset) % 1800
+            if position >= 600:
+                self._orbit_offset = (self._orbit_offset + 1800 - position) % 5400
         elif name == "eclipse_power":
             self.state["mode"] = "ECLIPSE"
             self.state["in_eclipse"] = True
