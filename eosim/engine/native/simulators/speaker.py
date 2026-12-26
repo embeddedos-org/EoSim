@@ -16,12 +16,17 @@ class SmartSpeakerSimulator:
         "alarm_trigger": {"description": "Alarm/timer trigger and dismiss"},
     }
 
+    # alarm_trigger rings from step 10 and is dismissed at this step.
+    ALARM_DISMISS_STEP = 40
+
     def __init__(self, vm):
         self.vm = vm
         self.tick_count = 0
         self.state = {}
         self.scenario = ""
         self._scenario_step = 0
+        # The volume alarm_trigger restores when the alarm is dismissed.
+        self._volume_before_alarm = 50
 
     def setup(self):
         from eosim.engine.native.peripherals.composites import BatteryManagement
@@ -123,8 +128,12 @@ class SmartSpeakerSimulator:
                 self.state["playing"] = True
         elif self.scenario == "alarm_trigger":
             if self._scenario_step == 10:
+                self._volume_before_alarm = self.state["volume_pct"]
                 self.state["playing"] = True
                 self.state["volume_pct"] = 100
+            if self._scenario_step == self.ALARM_DISMISS_STEP:
+                self.state["playing"] = False
+                self.state["volume_pct"] = self._volume_before_alarm
 
     def get_state(self) -> dict:
         return dict(self.state)
