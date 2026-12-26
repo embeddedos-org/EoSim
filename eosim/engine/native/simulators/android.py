@@ -169,6 +169,8 @@ class AndroidSimulator:
 
         if self.state["screen_on"]:
             self.state["fps"] = self.state["refresh_hz"] - random.randint(0, 5)
+        else:
+            self.state["fps"] = 0
 
     def _apply_scenario(self):
         if not self.scenario:
