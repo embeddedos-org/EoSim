@@ -333,6 +333,9 @@ pending = queue.list_jobs(status="pending")
 queue.update(job_id, status="completed")
 ```
 
+`get()` and `update()` raise `ValueError` for a job ID that contains a path
+separator or drive, so an ID cannot name a file outside the storage directory.
+
 ---
 
 ## Host Environment (`eosim.core.host`)
