@@ -99,9 +99,15 @@ class CPUSimulator:
         limit = max_cycles if max_cycles > 0 else self.max_instructions
         executed = 0
         while not self.state.halted and executed < limit:
-            if not self.step():
+            # Count what step() retired, then stop. The instruction that halts
+            # the core (UDF, an undefined opcode) still retires and advances
+            # state.cycles, but it used to be left out of the count; a
+            # breakpoint stops before its instruction and retires nothing.
+            cycles_before = self.state.cycles
+            stepped = self.step()
+            executed += self.state.cycles - cycles_before
+            if not stepped:
                 break
-            executed += 1
         return executed
 
     def _execute(self, instr: int) -> bool:
