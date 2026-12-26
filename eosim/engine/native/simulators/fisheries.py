@@ -18,6 +18,8 @@ class FisheriesSimulator:
         "feeding_cycle": {"description": "Automated fish feeding cycle"},
         "harvest": {"description": "Fish harvest and counting"},
     }
+    # net_deployment tows the net for this many ticks, then retrieves it.
+    NET_TOW_STEPS = 100
 
     def __init__(self, vm):
         self.vm = vm
@@ -49,6 +51,8 @@ class FisheriesSimulator:
             self.scenario = name
             self._scenario_step = 0
             self.state["scenario"] = name
+            # Only net_deployment has the net out; any scenario loaded starts with it aboard.
+            self.state["net_deployed"] = False
 
     def tick(self):
         self.tick_count += 1
@@ -68,7 +72,7 @@ class FisheriesSimulator:
         if self.scenario == "sonar_scan":
             self.state["sonar_depth_m"] = random.uniform(5, 50)
         elif self.scenario == "net_deployment":
-            self.state["net_deployed"] = True
+            self.state["net_deployed"] = self._scenario_step < self.NET_TOW_STEPS
         elif self.scenario == "feeding_cycle":
             self.state["feed_level_pct"] = max(0, self.state["feed_level_pct"] - 0.5)
         elif self.scenario == "harvest":
