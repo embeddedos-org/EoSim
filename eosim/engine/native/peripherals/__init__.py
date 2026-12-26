@@ -3,6 +3,17 @@
 from typing import Callable, Optional
 
 
+def as_int32(val: int) -> int:
+    """Read a 32-bit register word as a signed (two's-complement) value.
+
+    The bus delivers what firmware stored as an unsigned 32-bit word, so a
+    negative int32 such as -90.00 degrees (-9000) arrives as 0xFFFFDCD8.
+    Registers that hold a signed quantity decode it with this.
+    """
+    val &= 0xFFFFFFFF
+    return val - 0x100000000 if val & 0x80000000 else val
+
+
 class UARTDevice:
     def __init__(self, name: str = "uart0", base_addr: int = 0x40000000):
         self.name = name

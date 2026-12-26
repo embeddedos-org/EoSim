@@ -5,6 +5,8 @@
 import logging
 import random
 
+from eosim.engine.native.peripherals import as_int32
+
 logger = logging.getLogger(__name__)
 
 
@@ -356,7 +358,7 @@ class SteeringActuator(ActuatorBase):
 
     def write_reg(self, offset: int, val: int):
         if offset == 0x00:
-            angle = val / 100.0
+            angle = as_int32(val) / 100.0
             self.target_angle = max(-self.max_angle, min(self.max_angle, angle))
 
 

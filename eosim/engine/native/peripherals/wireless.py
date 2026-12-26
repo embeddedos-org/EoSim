@@ -4,6 +4,8 @@
 
 import random
 
+from eosim.engine.native.peripherals import as_int32
+
 
 class WirelessBase:
     """Base class for wireless peripherals."""
@@ -235,7 +237,7 @@ class RFTransceiver(WirelessBase):
         elif offset == 0x04:
             return int(self.frequency_mhz * 100) & 0xFFFFFFFF
         elif offset == 0x08:
-            return self.tx_power_dbm
+            return self.tx_power_dbm & 0xFFFFFFFF
         elif offset == 0x0C:
             return self.rssi & 0xFFFFFFFF
         return 0
@@ -246,4 +248,4 @@ class RFTransceiver(WirelessBase):
         elif offset == 0x04:
             self.frequency_mhz = val / 100.0
         elif offset == 0x08:
-            self.tx_power_dbm = max(-20, min(30, val))
+            self.tx_power_dbm = max(-20, min(30, as_int32(val)))
