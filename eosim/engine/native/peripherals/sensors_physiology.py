@@ -18,13 +18,13 @@ class HeartModel(SensorBase):
     def simulate_tick(self):
         super().simulate_tick()
         self.heart_rate_bpm += random.gauss(0, 0.3)
-        self.heart_rate_bpm = max(30, min(220, self.heart_rate_bpm))
+        self.heart_rate_bpm = max(0, min(220, self.heart_rate_bpm))
         self.stroke_volume_ml += random.gauss(0, 0.2)
         self.stroke_volume_ml = max(20, min(130, self.stroke_volume_ml))
         self.cardiac_output_lpm = self.heart_rate_bpm * self.stroke_volume_ml / 1000.0
 
     def set_heart_rate(self, bpm):
-        self.heart_rate_bpm = max(30, min(220, bpm))
+        self.heart_rate_bpm = max(0, min(220, bpm))
 
     def read_reg(self, offset):
         if offset == 0x00:
@@ -73,9 +73,9 @@ class BloodPressureSensor(SensorBase):
     def simulate_tick(self):
         super().simulate_tick()
         self.systolic_mmhg += random.gauss(0, 0.5)
-        self.systolic_mmhg = max(60, min(250, self.systolic_mmhg))
+        self.systolic_mmhg = max(0, min(250, self.systolic_mmhg))
         self.diastolic_mmhg += random.gauss(0, 0.3)
-        self.diastolic_mmhg = max(30, min(150, self.diastolic_mmhg))
+        self.diastolic_mmhg = max(0, min(150, self.diastolic_mmhg))
         self.mean_arterial_pressure = (
             self.diastolic_mmhg + (self.systolic_mmhg - self.diastolic_mmhg) / 3.0
         )

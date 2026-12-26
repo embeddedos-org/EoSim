@@ -45,12 +45,19 @@ class PhysiologySimulator:
         },
     }
 
+    # Patient time per tick, in seconds. Only the drug model depends on it.
+    TICK_S = 1.0
+    # Share of the gap to a scenario's vital sign closed on each tick.
+    TARGET_GAIN = 0.2
+
     def __init__(self, vm):
         self.vm = vm
         self.tick_count = 0
         self.state = {}
         self.scenario = ""
         self._scenario_step = 0
+        self._drug_mg = 0.0
+        self._drug_half_life_min = 0.0
 
     def setup(self):
         from eosim.engine.native.peripherals.actuators_physiology import (
@@ -70,6 +77,8 @@ class PhysiologySimulator:
         self.vm.add_peripheral("ventilator", VentilatorActuator("ventilator", 0x40220000))
         self.vm.add_peripheral("infusion", InfusionPump("infusion", 0x40220100))
         self.vm.add_peripheral("surgical", SurgicalTool("surgical", 0x40220200))
+        self._drug_mg = 0.0
+        self._drug_half_life_min = 0.0
         self.state = {
             "heart_rate": 72,
             "cardiac_output_lpm": 5.0,
@@ -89,12 +98,49 @@ class PhysiologySimulator:
             self.scenario = name
             self._scenario_step = 0
             self.state["scenario"] = name
+            cfg = self.SCENARIOS[name]
+            if "drug_dose_mg" in cfg:
+                # An IV bolus: the whole dose is in the body at once.
+                self._drug_mg += cfg["drug_dose_mg"]
+                self._drug_half_life_min = cfg["drug_half_life_min"]
+
+    def _apply_scenario(self):
+        """Pull the patient model toward the vital signs the scenario names.
+
+        Runs after the peripherals' own step and before the state is read, so
+        a scenario shows in the tick it is loaded on. Each named value closes
+        TARGET_GAIN of its gap per tick and keeps the peripherals' noise around
+        the target. Values a scenario does not name are left as they are.
+        """
+        if not self.scenario:
+            return
+        cfg = self.SCENARIOS[self.scenario]
+        gain = self.TARGET_GAIN
+        heart = self.vm.peripherals.get("heart")
+        lung = self.vm.peripherals.get("lung")
+        bp = self.vm.peripherals.get("bp")
+        if heart and "hr" in cfg:
+            heart.set_heart_rate(heart.heart_rate_bpm + (cfg["hr"] - heart.heart_rate_bpm) * gain)
+            heart.cardiac_output_lpm = heart.heart_rate_bpm * heart.stroke_volume_ml / 1000.0
+        if lung and "spo2" in cfg:
+            lung.set_spo2(lung.spo2_percent + (cfg["spo2"] - lung.spo2_percent) * gain)
+        if lung and "rr" in cfg:
+            lung.respiratory_rate += (cfg["rr"] - lung.respiratory_rate) * gain
+        if bp and "bp_sys" in cfg and "bp_dia" in cfg:
+            bp.set_pressure(
+                bp.systolic_mmhg + (cfg["bp_sys"] - bp.systolic_mmhg) * gain,
+                bp.diastolic_mmhg + (cfg["bp_dia"] - bp.diastolic_mmhg) * gain,
+            )
+            bp.mean_arterial_pressure = (
+                bp.diastolic_mmhg + (bp.systolic_mmhg - bp.diastolic_mmhg) / 3.0
+            )
 
     def tick(self):
         self.tick_count += 1
         for n, dev in self.vm.peripherals.items():
             if hasattr(dev, "simulate_tick"):
                 dev.simulate_tick()
+        self._apply_scenario()
         heart = self.vm.peripherals.get("heart")
         lung = self.vm.peripherals.get("lung")
         bp = self.vm.peripherals.get("bp")
@@ -110,6 +156,11 @@ class PhysiologySimulator:
             self.state["map"] = round(bp.mean_arterial_pressure, 1)
         self.state["temperature"] += random.gauss(0, 0.005)
         self.state["temperature"] = round(max(35, min(42, self.state["temperature"])), 1)
+        if self._drug_mg > 0:
+            # One-compartment elimination: the amount halves every half-life.
+            # No volume of distribution is modelled, so the state reports mg.
+            self._drug_mg *= 0.5 ** (self.TICK_S / 60.0 / self._drug_half_life_min)
+        self.state["drug_concentration"] = round(self._drug_mg, 3)
         self._scenario_step += 1
 
     def get_state(self):
