@@ -71,7 +71,7 @@ class EducationSimulator:
     def _apply_scenario(self):
         if not self.scenario:
             return
-        if self.scenario == "lab_experiment":
+        if self.scenario in ("lab_experiment", "data_collection"):
             self.state["experiment_active"] = True
         elif self.scenario == "sensor_calibration":
             if self._scenario_step == 20:
