@@ -18,6 +18,11 @@ class WearableSimulator:
         "workout_detection": {"type": "running", "description": "Auto-detect running workout"},
     }
 
+    # Average current drawn from the 300 mAh battery, in mA. A tracked workout
+    # draws more than everyday use.
+    LOAD_CURRENT_MA = 15.0
+    WORKOUT_LOAD_CURRENT_MA = 60.0
+
     def __init__(self, vm):
         self.vm = vm
         self.tick_count = 0
@@ -42,7 +47,9 @@ class WearableSimulator:
         self.vm.add_peripheral("display0", DisplayDriver("display0", 0x40200600, 240, 240))
         self.vm.add_peripheral("haptic0", HapticDriver("haptic0", 0x40200700))
         self.vm.add_peripheral("ble0", BLEModule("ble0", 0x40400100))
-        self.vm.add_peripheral("bms0", BatteryManagement("bms0", 0x40500000, 1, 300))
+        bms = BatteryManagement("bms0", 0x40500000, 1, 300)
+        bms.current_ma = self.LOAD_CURRENT_MA
+        self.vm.add_peripheral("bms0", bms)
 
         self.state = {
             "heart_rate": 72,
@@ -51,7 +58,7 @@ class WearableSimulator:
             "calories": 0,
             "skin_temp": 33.5,
             "ble_connected": False,
-            "soc_pct": 80,
+            "soc_pct": round(bms.soc_percent, 1),
             "sleep_stage": "",
             "workout_active": False,
             "workout_type": "",
@@ -67,6 +74,13 @@ class WearableSimulator:
         self.state["scenario"] = name
 
         imu = self.vm.peripherals.get("imu0")
+
+        bms = self.vm.peripherals.get("bms0")
+        if bms:
+            if name == "workout_detection":
+                bms.current_ma = self.WORKOUT_LOAD_CURRENT_MA
+            else:
+                bms.current_ma = self.LOAD_CURRENT_MA
 
         if name == "step_counting" or name == "workout_detection":
             if imu:
