@@ -20,8 +20,15 @@ class PhysicsEngine(SensorBase):
             self.position[i] += self.velocity[i] * 0.01
         if self.position[2] < 0:
             self.position[2] = 0
-            self.velocity[2] = -self.velocity[2] * 0.6
-            self.collision_count += 1
+            # A body resting on the ground falls one tick of gravity into it
+            # every tick. An impact no faster than that is resting contact:
+            # it stops the body instead of bouncing it and is not a collision
+            # (it was counted, 100 per simulated second, forever).
+            if -self.velocity[2] > -self.gravity * 0.01:
+                self.velocity[2] = -self.velocity[2] * 0.6
+                self.collision_count += 1
+            else:
+                self.velocity[2] = 0.0
 
     def set_position(self, x, y, z):
         self.position = [x, y, z]
