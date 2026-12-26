@@ -57,6 +57,9 @@ class HomeCameraSimulator:
         self.scenario = name
         self._scenario_step = 0
         self.state["scenario"] = name
+        # A new scenario starts idle; the recording scenarios start recording themselves.
+        self.state["recording"] = False
+        self.state["stream_fps"] = 0
 
         wifi = self.vm.peripherals.get("wifi0")
 
@@ -109,7 +112,9 @@ class HomeCameraSimulator:
                 self.state["alerts_count"] += 1
                 self._motion_cooldown = 30
             elif self._motion_cooldown <= 0:
+                # The clip ends with the cooldown when no new motion follows.
                 self.state["motion_detected"] = False
+                self.state["recording"] = False
         elif self.scenario == "night_vision":
             pass
         elif self.scenario == "live_stream":
