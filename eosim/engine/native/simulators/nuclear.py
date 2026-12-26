@@ -68,6 +68,9 @@ class NuclearSimulator:
         tc = self.vm.peripherals.get("temp_coolant")
         if tc:
             tc.temperature = self.state["coolant_temp_c"]
+        ps = self.vm.peripherals.get("pressure0")
+        if ps:
+            ps.set_value(self.state["pressure_mpa"] * 1000)
 
     def _apply_scenario(self):
         if not self.scenario:
