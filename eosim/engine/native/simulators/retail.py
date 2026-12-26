@@ -77,7 +77,8 @@ class RetailSimulator:
         elif self.scenario == "payment_process":
             if self._scenario_step < 5:
                 self.state["payment_pending"] = True
-            else:
+            elif self._scenario_step == 5:
+                # One payment, counted once (it was counted on every tick).
                 self.state["payment_pending"] = False
                 self.state["transactions_count"] += 1
         self._scenario_step += 1
