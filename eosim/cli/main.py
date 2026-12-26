@@ -1234,10 +1234,6 @@ def openfoam_run(case_dir, solver):
         sys.exit(1)
 
 
-if __name__ == "__main__":
-    cli()
-
-
 # --- API Server command ---
 
 
@@ -1324,3 +1320,9 @@ def simulator_run(product_type, ticks, scenario):
     for k, v in sim.get_state().items():
         if k != "scenario":
             click.echo(f"  {k}: {v}")
+
+
+# Last, so that every command above is registered before cli() runs when this
+# file is executed directly (python -m eosim.cli.main).
+if __name__ == "__main__":
+    cli()
