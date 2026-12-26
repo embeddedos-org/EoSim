@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import os
 
+from eosim import __version__
+
 # ─── Environment Detection ────────────────────────────────────────────────────
 ENV = os.environ.get("EOSIM_ENV", "production").lower()
 IS_PRODUCTION = ENV == "production"
@@ -45,7 +47,7 @@ API_PREFIX = f"/api/{API_VERSION}"
 
 # ─── Platform Info ────────────────────────────────────────────────────────────
 PLATFORM_NAME = "EoSim Universal Simulation Platform"
-PLATFORM_VERSION = "3.0.1"
+PLATFORM_VERSION = __version__  # one source of truth: eosim.__version__ (#302)
 PLATFORM_DESCRIPTION = (
     "The world's most powerful universal simulation platform — "
     "superseding 250+ industry tools across 20 simulation domains."
