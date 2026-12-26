@@ -104,6 +104,7 @@ class SmartSpeakerSimulator:
                 self.state["listening"] = True
             if self._scenario_step == 15:
                 self.state["listening"] = False
+                self.state["wake_word_detected"] = False
                 self.state["command_count"] += 1
             if self._scenario_step == 20:
                 self.state["playing"] = True
