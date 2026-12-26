@@ -28,6 +28,9 @@ class SatelliteSimulator:
         self._scenario_step = 0
         # Ticks added to tick_count to place the satellite on its orbit.
         self._orbit_offset = 0
+        # Set once the battery has fallen to the SAFE exit threshold while in
+        # SAFE; only a recovery from there ends SAFE.
+        self._safe_soc_was_low = False
 
     def setup(self):
         from eosim.engine.native.peripherals.actuators import MotorController
@@ -91,6 +94,7 @@ class SatelliteSimulator:
             self._orbit_offset = (3600 - self.tick_count) % 5400
         elif name == "safe_mode":
             self.state["mode"] = "SAFE"
+            self._safe_soc_was_low = False
 
     def tick(self):
         self.tick_count += 1
@@ -141,7 +145,12 @@ class SatelliteSimulator:
         elif mode == "SAFE":
             if wheel:
                 wheel.enabled = False
-            if bms and bms.soc_percent > 50:
+            # SAFE ends on a battery recovery, not on a battery that never
+            # ran low: the BMS starts at 85 %, so exiting whenever soc > 50
+            # left SAFE on the scenario's first tick.
+            if bms and bms.soc_percent <= 50:
+                self._safe_soc_was_low = True
+            elif bms and self._safe_soc_was_low:
                 self.state["mode"] = "NOMINAL"
 
         if bms:
