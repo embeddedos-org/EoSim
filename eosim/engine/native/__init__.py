@@ -74,17 +74,22 @@ class VirtualMachine:
         MemoryBus returns the first region, by base address, that contains an
         address, so a new region whose base lies inside an existing one is
         never read: an image loaded into the flash that ``flash_mb`` maps, into
-        RAM, or over an image loaded before. An image that fits inside an
-        existing RAM or flash region is written into it, and an image loaded
-        earlier that the new one overlaps is replaced.
+        RAM, or over an image loaded before. An image that starts inside an
+        existing RAM or flash region is written into it; the part that runs
+        past the region's end is mapped on its own. An image loaded earlier
+        that the new one overlaps is replaced.
         """
         end = addr + len(data)
         for old in [r for r in self._images if r.base < end and addr < r.base + r.size]:
             self.bus.regions.remove(old)
             self._images.remove(old)
         for region in self.bus.regions:
-            if region.contains(addr) and end <= region.base + region.size:
-                region.data[addr - region.base : end - region.base] = data
+            if region.contains(addr):
+                region_end = region.base + region.size
+                inside = min(end, region_end) - addr
+                region.data[addr - region.base : addr - region.base + inside] = data[:inside]
+                if end > region_end:
+                    self._map_image(name, region_end, data[inside:], readonly)
                 return
         image = MemoryRegion(name, addr, len(data), bytearray(data), readonly=readonly)
         self.bus.add_region(image)
