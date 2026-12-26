@@ -53,7 +53,7 @@ class MotorController(ActuatorBase):
             self.speed_rpm += int(diff * 0.1)
             self.position_deg += self.speed_rpm * self.direction * 0.006
             self.position_deg %= 360
-            self.current_ma = abs(self.speed_rpm) * 0.5 + random.gauss(0, 5)
+            self.current_ma = max(0, abs(self.speed_rpm) * 0.5 + random.gauss(0, 5))
         else:
             self.speed_rpm = int(self.speed_rpm * 0.95)
             self.current_ma = max(0, self.current_ma - 10)
