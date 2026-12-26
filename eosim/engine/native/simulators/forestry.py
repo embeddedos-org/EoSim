@@ -19,6 +19,13 @@ class ForestrySimulator:
         "chainsaw_operation": {"description": "Chainsaw vibration and usage monitoring"},
     }
 
+    # The air temperature settles toward this baseline with no fire, closing
+    # this fraction of the distance each tick (as mining.py settles its gas
+    # level). Without it the temperature was an unbounded random walk that
+    # reached "high" fire risk on its own in a long idle run.
+    TEMP_BASELINE_C = 20.0
+    TEMP_SETTLE_PER_TICK = 0.02
+
     def __init__(self, vm):
         self.vm = vm
         self.tick_count = 0
@@ -61,6 +68,9 @@ class ForestrySimulator:
             if hasattr(dev, "simulate_tick"):
                 dev.simulate_tick()
         self._apply_scenario()
+        self.state["temperature_c"] += self.TEMP_SETTLE_PER_TICK * (
+            self.TEMP_BASELINE_C - self.state["temperature_c"]
+        )
         self.state["temperature_c"] += random.gauss(0, 0.2)
         self.state["humidity_pct"] += random.gauss(0, 0.3)
         self.state["humidity_pct"] = max(10, min(100, self.state["humidity_pct"]))
