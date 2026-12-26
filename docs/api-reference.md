@@ -140,6 +140,11 @@ else:
     print("Valid!")
 ```
 
+`name`, `display_name`, `arch`, `engine`, `class`, `vendor`, `soc`, `domain`
+and `modeling` must be strings when present; for any other value (for example
+`soc: 8051`, which YAML loads as a number) the error is
+`<field> must be a string, got <type>`.
+
 ### Valid Values
 
 | Constant | Values |
