@@ -22,6 +22,7 @@ analyzer.add_profile('nrf52840', PowerProfile(
 # Measure power in different modes
 active = analyzer.measure('nrf52840', mode='active', duration_s=0.01)
 sleep = analyzer.measure('nrf52840', mode='sleep', duration_s=0.99)
+# mode is 'active', 'sleep' or 'deep_sleep'; any other value raises ValueError
 
 # Estimate battery life (hours)
 hours = analyzer.estimate_battery_life('nrf52840', capacity_mah=250, duty_cycle_pct=1)
