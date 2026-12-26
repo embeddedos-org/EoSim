@@ -245,7 +245,12 @@ class DroneSimulator:
             self.state["motor_rpm"] = list(esc.rpm)
 
             diff_lr = esc.throttle[0] - esc.throttle[1] if len(esc.throttle) > 1 else 0
-            diff_fb = esc.throttle[2] - esc.throttle[3] if len(esc.throttle) > 3 else 0
+            # The mixer adds pitch_cmd to motors 0 and 1 and takes it from 2 and 3.
+            diff_fb = (
+                (esc.throttle[0] + esc.throttle[1] - esc.throttle[2] - esc.throttle[3]) / 2
+                if len(esc.throttle) > 3
+                else 0
+            )
             self.state["roll_deg"] = round(diff_lr * 0.5 + random.gauss(0, 0.3), 1)
             self.state["pitch_deg"] = round(diff_fb * 0.5 + random.gauss(0, 0.3), 1)
             self.state["yaw_deg"] = round(
