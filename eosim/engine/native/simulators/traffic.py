@@ -475,3 +475,4 @@ class TrafficSimulator:
         self.scenario = ""
         self._scenario_step = 0
         self._init_controller()
+        self.setup()  # back to the state setup() produces (#150)

@@ -525,7 +525,12 @@ class TestSimulators:
         sim.tick()
         sim.reset()
         assert sim.tick_count == 0
-        assert sim.state == {}
+        # reset() returns to the state setup() produces, not an empty dict
+        # that the next tick() cannot read (#150).
+        fresh = DroneSimulator(self._create_vm())
+        fresh.setup()
+        assert sim.state.keys() == fresh.state.keys()
+        sim.tick()
 
 
 class TestSimulatorFactory:

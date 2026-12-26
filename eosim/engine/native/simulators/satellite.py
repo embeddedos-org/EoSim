@@ -169,3 +169,4 @@ class SatelliteSimulator:
         self.state = {}
         self.scenario = ""
         self._orbit_offset = 0
+        self.setup()  # back to the state setup() produces (#150)

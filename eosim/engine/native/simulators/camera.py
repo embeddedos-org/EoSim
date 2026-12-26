@@ -146,3 +146,4 @@ class HomeCameraSimulator:
         self.state = {}
         self.scenario = ""
         self._motion_cooldown = 0
+        self.setup()  # back to the state setup() produces (#150)

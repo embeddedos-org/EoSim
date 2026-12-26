@@ -288,3 +288,4 @@ class DroneSimulator:
         for pid in [self._pid_alt, self._pid_roll, self._pid_pitch]:
             pid["integral"] = 0
             pid["prev_error"] = 0
+        self.setup()  # back to the state setup() produces (#150)

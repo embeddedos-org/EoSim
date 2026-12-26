@@ -220,3 +220,4 @@ class RobotSimulator:
         self._scenario_step = 0
         self._target_joints = [90.0] * 6
         self._waypoint_idx = 0
+        self.setup()  # back to the state setup() produces (#150)

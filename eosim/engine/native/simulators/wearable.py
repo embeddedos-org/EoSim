@@ -182,3 +182,4 @@ class WearableSimulator:
         self.state = {}
         self.scenario = ""
         self._step_acc = 0.0
+        self.setup()  # back to the state setup() produces (#150)
