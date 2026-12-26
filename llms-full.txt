@@ -809,17 +809,19 @@ Multi-node simulation with inter-node communication.
 
 ```python
 from eosim.core.cluster import Cluster
+from eosim.core.registry import PlatformRegistry
 
 cluster = Cluster.from_yaml("examples/cluster-demo/cluster.yml")
 
 print(cluster.name)
-for node in cluster.nodes:
-    print(f"  {node.name}: {node.platform} ({node.role})")
+for node in cluster.nodes:          # ClusterNode: name, platform (a node's role is not loaded)
+    print(f"  {node.name}: {node.platform}")
 
-for link in cluster.links:
-    print(f"  {link.from_node} --[{link.type}]--> {link.to_node}")
+for link in cluster.links:          # links stay the mappings read from the YAML file
+    print(f"  {link['from']} --[{link['type']}]--> {link['to']}")
 
 # Validate against platform registry
+platforms = {p.name: p for p in PlatformRegistry("eosim/platforms").all()}
 errors = cluster.validate(platforms)
 ```
 
