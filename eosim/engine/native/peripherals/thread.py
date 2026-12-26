@@ -243,6 +243,8 @@ class ThreadBorderRouter(WirelessBase):
         if not self.formed:
             raise ValueError("border router has not formed a network yet")
         leader = self.mesh.leader()
+        if leader is None:
+            raise ValueError("mesh has no leader to attach the node to")
         if role == ROLE_ROUTER:
             rloc16 = self.mesh.next_router_rloc16()
             node = ThreadNode(
