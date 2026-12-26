@@ -216,6 +216,11 @@ class DroneSimulator:
                     pitch_cmd = min(20, dist * 0.3)
                     gps.heading_deg = math.degrees(math.atan2(dlon, dlat)) % 360
 
+        if gps:
+            # Waypoint flight turns forward pitch into ground speed, 1 m/s per degree,
+            # along gps.heading_deg; the GPS moves its fix by it each tick.
+            gps.speed_mps = float(pitch_cmd) if mode == "WAYPOINT" else 0.0
+
         motor_mix = [
             base_throttle - roll_cmd + pitch_cmd,
             base_throttle + roll_cmd + pitch_cmd,
