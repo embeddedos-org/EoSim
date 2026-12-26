@@ -108,6 +108,8 @@ class PowerManager(CompositeBase):
             self.total_power_mw = 50 + random.gauss(0, 2)
         elif self.power_mode == "deep_sleep":
             self.total_power_mw = 0.5 + random.gauss(0, 0.05)
+        elif self.power_mode == "shutdown":
+            self.total_power_mw = 0.0
 
     def read_reg(self, offset):
         if offset == 0x00:
