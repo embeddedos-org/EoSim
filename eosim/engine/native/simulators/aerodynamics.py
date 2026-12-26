@@ -170,6 +170,12 @@ class AerodynamicsSimulator:
 
         elif self.scenario == "turbulence_analysis":
             self.state["aoa_deg"] = 5 + random.gauss(0, 0.5)
+            airflow = self.vm.peripherals.get("airflow")
+            if airflow:
+                # Replace the sensor's background draw with the study's intensity.
+                airflow.turbulence_intensity = abs(
+                    random.gauss(cfg.get("turbulence_intensity", 0.1), 0.01)
+                )
 
         elif self.scenario == "drag_reduction":
             self.state["aoa_deg"] = cfg.get("aoa_deg", 2)
