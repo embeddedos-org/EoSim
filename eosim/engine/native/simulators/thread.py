@@ -86,6 +86,13 @@ class ThreadBorderRouterSimulator:
         self.scenario = name
         self._scenario_step = 0
         self.state["scenario"] = name
+        if name in ("commission_device", "commission_timeout") and self.commissioning.state not in (
+            "idle",
+            "failed",
+        ):
+            # A window from an earlier scenario is still open or has
+            # commissioned its device; close it so the new one can open.
+            self.commissioning.close_window()
         if name == "commission_device":
             cfg = self.SCENARIOS[name]
             self.commissioning.open_window(
