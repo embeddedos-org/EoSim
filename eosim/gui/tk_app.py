@@ -556,6 +556,7 @@ class TkSimulatorApp(ttk.Frame):
         self._paused = False
         self._start_time = 0
         self._elapsed = 0
+        self._update_job = None
         self._build_ui()
         if platform:
             self._select_platform(platform)
@@ -910,12 +911,17 @@ class TkSimulatorApp(ttk.Frame):
     # --- Periodic update loop ---
 
     def _schedule_update(self):
+        # Only one update may be pending: Resume and Build & Run call this while
+        # the update armed before Pause or Stop can still be waiting to run.
+        if self._update_job is not None:
+            self.after_cancel(self._update_job)
+            self._update_job = None
         if not self._running:
             return
         if not self._paused:
             self._app.tick()
             self._update_all_panels()
-        self.after(100, self._schedule_update)
+        self._update_job = self.after(100, self._schedule_update)
 
     def _update_all_panels(self):
         if not self._app.simulator or not self._app.vm:
