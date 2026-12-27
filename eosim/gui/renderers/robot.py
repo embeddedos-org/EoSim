@@ -73,7 +73,7 @@ class RobotRenderer(BaseRenderer):
         raw_angles = state.get("joint_angles", [0.0] * 6)
         angles = [math.radians(a) for a in raw_angles]
         gripper_open = state.get("gripper_open", True)
-        op_mode = state.get("op_mode", "IDLE")
+        op_mode = state.get("mode", "IDLE")
 
         # compute joint positions
         joints = self._forward_kinematics(angles)
