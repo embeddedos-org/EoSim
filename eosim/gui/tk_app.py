@@ -483,23 +483,24 @@ class TkPeripheralPanel(ttk.LabelFrame):
             a = angles[i] if i < len(angles) else 0
             bar["value"] = max(0, a + 180)
             lbl.configure(text=f"{a:.0f}\u00b0")
-        self._set_kv("Gripper", state.get("gripper_state", "open"))
-        self._set_kv("Obstacle (cm)", f"{state.get('obstacle_cm', 0):.0f}")
-        self._set_kv("Op Mode", state.get("op_mode", "idle"))
+        self._set_kv("Gripper", "open" if state.get("gripper_open", True) else "closed")
+        self._set_kv("Obstacle (cm)", f"{state.get('obstacle_dist_cm', 0):.0f}")
+        self._set_kv("Op Mode", state.get("mode", "IDLE"))
 
     def _update_aircraft(self, state):
         self._set_kv("Altitude (ft)", f"{state.get('altitude_ft', 0):.0f}")
         self._set_kv("Airspeed (kts)", f"{state.get('airspeed_kts', 0):.0f}")
         self._set_kv("Heading (\u00b0)", f"{state.get('heading_deg', 0):.0f}")
         self._set_kv("VS (fpm)", f"{state.get('vs_fpm', 0):.0f}")
-        self._set_kv("Gear", state.get("gear_state", "UP"))
-        self._set_kv("Flaps", f"{state.get('flap_deg', 0)}\u00b0")
+        self._set_kv("Gear", "DOWN" if state.get("gear_down", True) else "UP")
+        self._set_kv("Flaps", f"{state.get('flaps_deg', 0)}\u00b0")
         self._set_kv("Flight Phase", state.get("flight_phase", "ground"))
 
     def _update_industrial(self, state, vm=None):
         self._set_kv("Conveyor Speed", state.get("conveyor_speed", 0))
-        self._set_kv("Motor Status", state.get("motor_status", "off"))
         if vm:
+            motor = vm.peripherals.get("motor0")
+            self._set_kv("Motor Status", "on" if motor and motor.enabled else "off")
             mb = vm.peripherals.get("modbus0")
             if mb:
                 self._set_kv("Modbus TXN", mb.transaction_count)
