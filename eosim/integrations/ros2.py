@@ -144,12 +144,13 @@ class ROS2Bridge:
             self._loopback_callbacks = []
         if self._node:
             self._node.destroy_node()
-        try:
-            import rclpy
+        if self._transport == "rclpy":  # the others never touched rclpy
+            try:
+                import rclpy
 
-            rclpy.shutdown()
-        except Exception:
-            pass
+                rclpy.shutdown()
+            except Exception:
+                pass
         self._node = None
         self._connected = False
         self._transport = None
