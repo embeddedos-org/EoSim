@@ -73,6 +73,9 @@ include = ["eosim*"]
 # platform - see _resolve_platforms_dir() in eosim/cli/main.py.
 [tool.setuptools.package-data]
 "eosim.platforms" = ["**/*.yml", "**/*.yaml", "**/*.resc", "**/*.repl"]
+# Without these eosim.i18n shows raw keys, and type checkers ignore the hints.
+"eosim.i18n" = ["locales/*.json"]
+"eosim" = ["py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
