@@ -88,11 +88,12 @@ class GPIODevice:
         return 0
 
     def set_input(self, pin: int, value: bool):
+        before = self.input_val
         if value:
             self.input_val |= 1 << pin
         else:
             self.input_val &= ~(1 << pin)
-        if self.irq_mask & (1 << pin):
+        if self.input_val != before and self.irq_mask & (1 << pin):
             self.irq_pending |= 1 << pin
 
     def io_handler(self, op: str, addr: int, val: int) -> int:
