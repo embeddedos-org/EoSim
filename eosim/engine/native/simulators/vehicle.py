@@ -118,6 +118,9 @@ class VehicleSimulator:
                 if "coolant_temp" in cfg:
                     tc.set_value(cfg["coolant_temp"])
                     self.state["coolant_temp_c"] = cfg["coolant_temp"]
+            steering = self.vm.peripherals.get("steering")
+            if steering and "steering" in cfg:
+                steering.target_angle = cfg["steering"]
 
     def tick(self):
         self.tick_count += 1
