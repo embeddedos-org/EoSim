@@ -489,7 +489,7 @@ class TestQemuLiveEngine:
             "-nographic",
             "-no-reboot",
             "-gdb",
-            "tcp::1234",
+            "tcp:127.0.0.1:1234",
             "-qmp",
             "tcp:localhost:4444,server=on,wait=off",
             "-s",
@@ -518,7 +518,7 @@ class TestQemuLiveEngine:
         boot = BootConfig(kernel="k", initrd="i", append="quiet")
         res = QemuLiveEngine().run(make_platform(tmp_path, qemu=qemu, boot=boot))
         cmd = live_env.popen.call_args.args[0]
-        assert cmd[cmd.index("-gdb") + 1] == "tcp::3333"
+        assert cmd[cmd.index("-gdb") + 1] == "tcp:127.0.0.1:3333"
         assert cmd[cmd.index("-qmp") + 1] == "tcp:localhost:5555,server=on,wait=off"
         assert cmd[-9:] == [
             "-S",

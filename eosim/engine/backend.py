@@ -451,7 +451,9 @@ class QemuLiveEngine:
             "-nographic",
             "-no-reboot",
             "-gdb",
-            f"tcp::{gdb_port}",
+            # Loopback only: the stub has no authentication and gives full
+            # access to guest memory and registers. GDBRemoteClient is IPv4.
+            f"tcp:127.0.0.1:{gdb_port}",
             "-qmp",
             f"tcp:localhost:{qmp_port},server=on,wait=off",
         ]
