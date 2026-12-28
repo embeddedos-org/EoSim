@@ -60,6 +60,10 @@ class SubmarineSimulator:
             self.scenario = name
             self._scenario_step = 0
             self.state["scenario"] = name
+            # Start from neutral trim: only some scenarios drive buoyancy and
+            # pitch, and an interrupted dive would sink on through the others.
+            self.state["buoyancy"] = 0.0
+            self.state["pitch_deg"] = 0
 
     def tick(self):
         self.tick_count += 1
