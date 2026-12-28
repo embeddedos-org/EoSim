@@ -245,6 +245,7 @@ class IOSSimulator:
         elif self.scenario == "power_management":
             if step == 5:
                 self.state["screen_on"] = False
+                self.state["face_id_locked"] = True
             elif step == 20:
                 self.state["low_power_mode"] = True
             elif step == 50:
