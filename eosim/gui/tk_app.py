@@ -11,6 +11,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from eosim.gui.product_templates import PRODUCT_CATALOG
+from eosim.gui.renderers import view_domain
 from eosim.gui.simulator_app import SimulatorApp
 from eosim.gui.widgets.build_panel import PERIPHERAL_CATEGORIES, BuildPanel
 from eosim.gui.widgets.cpu_panel import CPUPanel
@@ -823,7 +824,8 @@ class TkSimulatorApp(ttk.Frame):
         domain = tpl.domain if tpl else ""
         self.periph_panel.configure_for_product(vm, domain)
 
-        self.viewer_3d.set_domain(domain)
+        simulator_type = getattr(self._app.simulator, "PRODUCT_TYPE", "")
+        self.viewer_3d.set_domain(view_domain(domain, simulator_type))
 
         gpio = vm.peripherals.get("gpio0")
         if gpio:

@@ -72,6 +72,7 @@ class Viewer3DPanel(ttk.LabelFrame):
         from eosim.gui.renderers import get_renderer
 
         self._renderer = get_renderer(domain)
+        self._renderer.restart()
         if self._ax:
             self._ax.cla()
             self._renderer.setup(self._ax)
