@@ -86,3 +86,6 @@ def _auto_import():
 
 
 _auto_import()
+
+# A domain without a renderer of its own gets the bar chart of its state values.
+_FALLBACK = _REGISTRY.get("generic", _FALLBACK)
