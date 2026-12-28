@@ -51,6 +51,9 @@ class LogisticsSimulator:
             self.scenario = name
             self._scenario_step = 0
             self.state["scenario"] = name
+            # Stop the belt a previous conveyor scenario started; the ones
+            # that use it set its speed on every tick.
+            self.state["conveyor_speed_mps"] = 0
 
     def tick(self):
         self.tick_count += 1
