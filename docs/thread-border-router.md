@@ -45,7 +45,9 @@ step toward it beyond the interrogation API shape.
   advertises the discriminator over the sim's `BLEModule` and
   records a simulated commissioning service; `pase_exchange()`
   joins the device into the mesh on a matching passcode; the window
-  expires after `window_ticks` sim ticks with no PASE attempt.
+  expires after `window_ticks` sim ticks with no PASE attempt. If the
+  mesh cannot take the device, the window ends `failed` and
+  `last_error` says why.
 
 ## What it does NOT claim
 
