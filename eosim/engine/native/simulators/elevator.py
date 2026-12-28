@@ -83,6 +83,9 @@ class ElevatorSimulator:
                 self.state["target_floor"] = random.randint(1, self.state["total_floors"])
                 self.state["passengers"] = random.randint(1, 8)
                 self.state["load_kg"] = self.state["passengers"] * 75
+                # The car moves only with its doors closed, and the previous
+                # trip (or an overload) leaves them open.
+                self.state["door_state"] = "closed"
             if self.state["current_floor"] == self.state["target_floor"]:
                 self.state["door_state"] = "open"
         elif self.scenario == "emergency_stop":
