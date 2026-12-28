@@ -122,6 +122,11 @@ class ThreadMesh:
             routers = self.routers()
             if routers:
                 routers[0].role = ROLE_LEADER
+                # Routers that hung off the old leader now hang off the new one;
+                # without a parent route_to() would report them cut off.
+                for other in routers[1:]:
+                    if other.parent_rloc16 is None:
+                        other.parent_rloc16 = routers[0].rloc16
 
     def get_node(self, rloc16: int):
         return self.nodes.get(rloc16)
