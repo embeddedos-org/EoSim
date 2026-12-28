@@ -285,6 +285,12 @@ class ThreadBorderRouter(WirelessBase):
                 self.connect_backbone()
 
 
+# Setup codes a Matter device must not use: all digits alike, and two
+# sequences. As matter.js 0.18.2 lists them, citing Matter 1.6.1 Core
+# 5.1.7.1. 00000000 and 99999999 are out of range already.
+FORBIDDEN_PASSCODES = frozenset([d * 11111111 for d in range(1, 9)] + [12345678, 87654321])
+
+
 class MatterCommissioning:
     """Matter commissioning window over a simulated BLE bearer.
 
@@ -335,6 +341,8 @@ class MatterCommissioning:
             raise ValueError("discriminator must be a 12-bit value (0..4095)")
         if not 1 <= passcode <= 99999998:
             raise ValueError("passcode must be an 8-digit setup code (1..99999998)")
+        if passcode in FORBIDDEN_PASSCODES:
+            raise ValueError(f"passcode {passcode:08d} is a setup code Matter forbids")
         self.discriminator = discriminator
         self.passcode = passcode
         self.label = label
