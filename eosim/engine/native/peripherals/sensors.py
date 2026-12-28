@@ -178,6 +178,13 @@ class GPSModule(SensorBase):
             self.longitude += dlon * 0.01
         self.latitude += random.gauss(0, 0.000001)
         self.longitude += random.gauss(0, 0.000001)
+        if abs(self.latitude) > 90:
+            # Over a pole: down the opposite meridian, now heading away from it.
+            self.latitude = math.copysign(180, self.latitude) - self.latitude
+            self.longitude += 180
+            self.heading_deg = (180 - self.heading_deg) % 360
+        if not -180 <= self.longitude <= 180:
+            self.longitude = (self.longitude + 180) % 360 - 180
 
     def set_position(self, lat: float, lon: float, alt: float = 0):
         self.latitude = lat
