@@ -368,6 +368,9 @@ class BciSimulator:
 
     def reset(self):
         self.tick_count = 0
+        self.scenario = ""
+        self._scenario_step = 0
+        self._tone_enabled = False
         self._ring = []
         self._faults = {}
         self._stale_injection = None
