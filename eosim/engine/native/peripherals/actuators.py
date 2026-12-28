@@ -306,8 +306,8 @@ class HapticDriver(ActuatorBase):
 
     def simulate_tick(self):
         if self._remaining_ms > 0:
-            self._remaining_ms -= 10
-            if self._remaining_ms <= 0:
+            self._remaining_ms = max(0, self._remaining_ms - 10)
+            if self._remaining_ms == 0:
                 self.intensity = 0
 
     def read_reg(self, offset: int) -> int:
