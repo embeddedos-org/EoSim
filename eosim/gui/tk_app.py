@@ -184,11 +184,11 @@ class TkPeripheralPanel(ttk.LabelFrame):
             child.destroy()
 
     def _create_domain_widgets(self, domain):
-        if domain == "automotive":
+        if domain == "automotive" and self._has_device("CANBusController"):
             self._create_automotive_panel()
         elif domain == "robotics" and self._has_esc():
             self._create_drone_panel()
-        elif domain == "robotics":
+        elif domain == "robotics" or self._is_medical_robot():
             self._create_robot_panel()
         elif domain == "medical":
             self._create_medical_panel()
@@ -210,6 +210,13 @@ class TkPeripheralPanel(ttk.LabelFrame):
             self._create_gaming_panel()
         else:
             self._create_generic_panel()
+
+    def _has_device(self, device_type):
+        return any(p.device_type == device_type for p in self._periph_panel.sub_panels.values())
+
+    def _is_medical_robot(self):
+        """A surgical robot is in the medical domain but has joints, not vital signs."""
+        return self._domain == "medical" and self._has_device("ServoController")
 
     def _has_esc(self):
         return any(p.device_type == "ESCController" for p in self._periph_panel.sub_panels.values())
@@ -386,11 +393,11 @@ class TkPeripheralPanel(ttk.LabelFrame):
         self._generic_text.pack(fill=tk.BOTH, expand=True)
 
     def update_from_state(self, state: dict, vm=None):
-        if self._domain == "automotive":
+        if self._domain == "automotive" and self._has_device("CANBusController"):
             self._update_automotive(state, vm)
         elif self._domain == "robotics" and self._motor_bars:
             self._update_drone(state)
-        elif self._domain == "robotics":
+        elif self._domain == "robotics" or self._is_medical_robot():
             self._update_robot(state)
         elif self._domain == "medical":
             self._update_medical(state)
