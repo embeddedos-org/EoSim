@@ -167,7 +167,11 @@ class SerialBridge:
         decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
         while self._running and self._port and self._port.is_open:
             try:
-                data = self._port.read(self._port.in_waiting or 1)
+                try:
+                    data = self._port.read(self._port.in_waiting or 1)
+                except OSError as exc:  # includes pyserial's SerialException
+                    self._port_lost(exc)
+                    return
                 if data:
                     text = decoder.decode(data)
                     if text and self._on_receive:
@@ -176,6 +180,15 @@ class SerialBridge:
                             self._on_receive(text)
             except Exception:
                 time.sleep(0.01)
+
+    def _port_lost(self, exc: OSError):
+        """Close a port that failed, so is_connected and a later reconnect are right."""
+        logger.warning("Serial port %s failed, closing it: %s", self._port_name, exc)
+        self._running = False
+        try:
+            self._port.close()
+        except Exception:
+            pass
 
     def inject_into_vm(self, vm):
         """Bridge serial data into VirtualMachine's UART peripheral."""
