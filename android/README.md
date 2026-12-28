@@ -1,12 +1,12 @@
 # EoSim Android App
 
-## Overview
+## Status
 
-The EoSim Android app is a native Android application built with Kotlin + Jetpack Compose that wraps the EoSim Universal Simulation Platform, providing a native mobile experience for Android devices.
+This folder holds the build configuration of a planned Android app: the Gradle module file, the manifest and two XML resources. It has no Kotlin source, no Gradle wrapper or `settings.gradle.kts`, and none of the icons, strings and themes the manifest names. The app cannot be built from this repository, and there is no published release.
 
-## Architecture
+## Planned design
 
-The Android app communicates exclusively with the production API at `https://api.eosim.io` and uses WebSocket at `wss://api.eosim.io` for real-time simulation updates.
+A native Kotlin + Jetpack Compose app that talks to the production API at `https://api.eosim.io` and uses a WebSocket at `wss://api.eosim.io` for simulation updates.
 
 ## Build Configuration
 
@@ -15,34 +15,22 @@ The Android app communicates exclusively with the production API at `https://api
 **Package ID:** `io.eosim.app`  
 **Version:** 3.0.1 (Build 301)
 
-## Key Files
+## Files
 
 | File | Purpose |
 |------|---------|
 | `app/build.gradle.kts` | Gradle build config |
 | `app/src/main/AndroidManifest.xml` | App manifest |
-| `app/src/main/java/io/eosim/app/` | Kotlin source |
-| `app/src/main/res/` | Resources |
+| `app/src/main/res/xml/locales_config.xml` | The 10 supported languages |
+| `app/src/main/res/xml/network_security_config.xml` | Blocks cleartext HTTP |
 
-## Features
+## Planned features
 
-- Full access to all 20 simulation domains
-- Real-time WebSocket updates from `wss://api.eosim.io`
+- Access to all 20 simulation domains
+- WebSocket updates from `wss://api.eosim.io`
 - GPS-based API region selection (US, EU, AP)
 - 10-language support with RTL (Arabic)
 - Material Design 3 dark theme
 - Push notifications for simulation events
 - Offline mode with sync on reconnect
 - Biometric authentication
-
-## Build Instructions
-
-```bash
-cd android
-./gradlew assembleRelease
-# APK: app/build/outputs/apk/release/app-release.apk
-```
-
-## Play Store
-
-Published at: https://play.google.com/store/apps/details?id=io.eosim.app
