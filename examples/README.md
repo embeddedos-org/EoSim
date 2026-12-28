@@ -25,9 +25,6 @@ cluster = Cluster.from_yaml("examples/cluster-demo/cluster.yml")
 print(cluster.validate(known) or "OK")
 ```
 
-`automotive.yml` currently fails this check: its `gateway-ecu` node uses
-`arm64-eos`, which is not a platform in the registry.
-
 ## Creating Your Own Examples
 
 See the [Platform Authoring Guide](../docs/platform-authoring.md) for details on creating platform configs and cluster definitions.

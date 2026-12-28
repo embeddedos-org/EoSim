@@ -24,13 +24,12 @@ A 3-node automotive ECU cluster:
 
 | Node | Platform | Role | Architecture |
 |------|----------|------|-------------|
-| `gateway-ecu` | `arm64-eos` | Central gateway | (not in the registry) |
+| `gateway-ecu` | `arm64-linux` | Central gateway | ARM64 |
 | `body-ecu` | `arm-mcu` | Body controller | ARM Cortex-M |
 | `dashboard` | `arm-vexpress` | Instrument cluster | ARM Cortex-A15 |
 
 The file declares UART links at 115200 baud from `gateway-ecu` to the other two
-nodes. `Cluster.validate` currently reports `unknown platform: arm64-eos`,
-because no platform of that name is in the registry.
+nodes.
 
 ## Cluster YAML Format
 
