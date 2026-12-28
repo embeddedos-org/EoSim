@@ -16,11 +16,15 @@ class CameraModule(SensorBase):
         self.fps = 30
         self.exposure_us = 10000
         self.frame_count = 0
+        self._frame_phase = 0  # hundredths of a frame since the last one
 
     def simulate_tick(self):
         super().simulate_tick()
-        if self._tick_count % max(1, 100 // self.fps) == 0:
-            self.frame_count += 1
+        # 100 ticks per second, so each tick is fps/100 of a frame. Carry the
+        # remainder: a whole number of ticks per frame is wrong for 30 or 60 fps.
+        self._frame_phase += self.fps
+        self.frame_count += self._frame_phase // 100
+        self._frame_phase %= 100
 
     def read_reg(self, offset):
         if offset == 0x00:
