@@ -226,6 +226,12 @@ class VehicleSimulator:
         brake = self.vm.peripherals.get("brake")
         steering = self.vm.peripherals.get("steering")
 
+        if brake and self._scenario_step == 0:
+            # Start with the brake off: the previous scenario may have left it
+            # on, and only some scenarios drive it. Those set it again below.
+            brake.target_pct = 0
+            brake.abs_active = False
+
         if self.scenario == "highway_cruise":
             if throttle:
                 error = cfg["target_speed_kmh"] - self.state["speed_kmh"]
