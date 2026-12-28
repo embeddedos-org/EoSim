@@ -232,7 +232,7 @@ class VehicleSimulator:
                 throttle.target_pct = max(0, min(100, 50 + error * 2))
 
         elif self.scenario == "city_driving":
-            cycle = self.tick_count % 200
+            cycle = self._scenario_step % 200
             if cycle < 80:
                 if throttle:
                     throttle.target_pct = 30
@@ -261,7 +261,7 @@ class VehicleSimulator:
 
         elif self.scenario == "lane_change":
             seq = cfg["steering_sequence"]
-            phase = (self.tick_count // 30) % len(seq)
+            phase = (self._scenario_step // 30) % len(seq)
             if steering:
                 steering.target_angle = seq[phase]
 
