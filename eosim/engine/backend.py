@@ -63,7 +63,7 @@ class RenodeEngine:
         result.duration_s = time.time() - start
 
         if log_file:
-            os.makedirs(os.path.dirname(log_file), exist_ok=True)
+            os.makedirs(os.path.dirname(log_file) or ".", exist_ok=True)
             with open(log_file, "w", encoding="utf-8") as f:
                 f.write("=== EoSim Renode Log ===\n")
                 f.write(f"Platform: {platform.name}\nArch: {platform.arch}\n\n")
@@ -107,7 +107,7 @@ class QemuEngine:
             result.success = False
             result.boot_detected = False
             if log_file:
-                os.makedirs(os.path.dirname(log_file), exist_ok=True)
+                os.makedirs(os.path.dirname(log_file) or ".", exist_ok=True)
                 with open(log_file, "w", encoding="utf-8") as f:
                     f.write(f"QEMU NOT INSTALLED: {binary} — nothing was executed\n")
                 result.log_file = log_file
@@ -158,7 +158,7 @@ class QemuEngine:
         result.duration_s = time.time() - start
 
         if log_file:
-            os.makedirs(os.path.dirname(log_file), exist_ok=True)
+            os.makedirs(os.path.dirname(log_file) or ".", exist_ok=True)
             with open(log_file, "w", encoding="utf-8") as f:
                 f.write("=== EoSim QEMU Log ===\n")
                 f.write(f"Platform: {platform.name}\nArch: {platform.arch}\nEngine: {binary}\n\n")
