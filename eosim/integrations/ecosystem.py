@@ -457,7 +457,7 @@ def test_python_repo(name: str, path: str) -> RepoTestResult:
 
     result.build_ok = True
     result.output = (r.stdout + r.stderr)[-4000:]
-    counted = _parse_pytest(result.output)
+    counted = _parse_pytest(r.stdout)  # all of it: result.output is only a tail
 
     if counted is None:
         # Exit 5 is pytest's "no tests collected"; anything else with no
@@ -571,6 +571,10 @@ def _external_missing_modules(out: str, repo_path: str) -> list:
     return external
 
 
+#: pytest's closing line, e.g. "== 1 failed, 2 passed in 0.12s ==".
+_PYTEST_SUMMARY = re.compile(r"^(?:=+ )?(\d+ \w+(?:, \d+ \w+)* in \d[\d.]*s)\b", re.MULTILINE)
+
+
 def _parse_pytest(out: str):
     """(passed, failed, errors) from pytest's summary line, or None.
 
@@ -578,6 +582,11 @@ def _parse_pytest(out: str):
     while an error is usually a collection problem -- most often an import
     of a dependency that is declared but not installed here.
     """
+    # Warnings and captured output can also say "2 failed". Without a closing
+    # line (an interrupted run) the whole text is all there is to go by.
+    summaries = _PYTEST_SUMMARY.findall(out)
+    if summaries:
+        out = summaries[-1]
     if not re.search(r"\d+ (passed|failed|error)", out):
         return None
 
