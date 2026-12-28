@@ -22,6 +22,13 @@ class AircraftSimulator:
         "autopilot_engage": {"description": "Engage autopilot at current state"},
     }
 
+    # Thrust per percent of throttle. Half throttle, the autopilot's setting at
+    # zero speed error, balances the level drag at cruise's 250 kts.
+    THRUST_N_PER_PCT = 243
+
+    # Height at which the landing scenario leaves its descent for the flare.
+    FLARE_FT = 50
+
     def __init__(self, vm):
         self.vm = vm
         self.tick_count = 0
@@ -31,6 +38,9 @@ class AircraftSimulator:
         self._autopilot = False
         self._target_alt = 0
         self._target_speed = 0
+        # Unrounded; the state holds these rounded.
+        self._speed_kts = 0.0
+        self._alt_ft = 0.0
 
     def setup(self):
         from eosim.engine.native.peripherals.actuators import ServoController, ThrottleActuator
@@ -112,8 +122,15 @@ class AircraftSimulator:
 
         thr_pct = throttle.position_pct if throttle else 0
         self.state["throttle_pct"] = round(thr_pct, 1)
-        thrust = thr_pct * 50
-        speed = self.state.get("airspeed_kts", 0)
+        thrust = thr_pct * self.THRUST_N_PER_PCT
+        # Integrate the unrounded speed and altitude: read back from the state,
+        # any change smaller than half a rounding step per tick is lost. A
+        # value written to the state from outside still takes effect.
+        if self.state["airspeed_kts"] != round(self._speed_kts, 1):
+            self._speed_kts = self.state["airspeed_kts"]
+        if self.state["altitude_ft"] != round(self._alt_ft, 0):
+            self._alt_ft = self.state["altitude_ft"]
+        speed = self._speed_kts
         aoa = self.state.get("aoa_deg", 2.0)
 
         cl = 0.1 + 0.1 * aoa
@@ -127,6 +144,7 @@ class AircraftSimulator:
 
         net_force = thrust - drag
         speed = max(0, speed + net_force * 0.0001)
+        self._speed_kts = speed
         self.state["airspeed_kts"] = round(speed, 1)
 
         stall_speed = 60
@@ -135,8 +153,8 @@ class AircraftSimulator:
         pitch = self.state.get("pitch_deg", 0)
         vs = pitch * speed * 0.3
         self.state["vs_fpm"] = round(vs, 0)
-        alt = self.state.get("altitude_ft", 0) + vs / 60 * 0.1
-        self.state["altitude_ft"] = max(0, round(alt, 0))
+        self._alt_ft = max(0, self._alt_ft + vs / 60 * 0.1)
+        self.state["altitude_ft"] = round(self._alt_ft, 0)
 
         if servo:
             self.state["roll_deg"] = round((servo.positions[0] - 90) * 2, 1)
@@ -202,10 +220,19 @@ class AircraftSimulator:
                 self.state["aoa_deg"] = max(2, self.state.get("aoa_deg", 14) - 0.5)
 
         elif self.scenario == "landing":
+            # Descend at the approach speed, then flare: idle the throttle and
+            # sink gently onto the runway, level once down.
+            alt = self.state["altitude_ft"]
+            descending = alt > self.FLARE_FT
             if throttle:
-                throttle.target_pct = max(0, throttle.position_pct - 0.5)
+                if descending:
+                    speed_err = self.SCENARIOS["approach"]["airspeed_kts"] - self._speed_kts
+                    throttle.target_pct = max(0, min(100, 30 + speed_err * 2))
+                else:
+                    throttle.target_pct = max(0, throttle.position_pct - 0.5)
             self.state["gear_down"] = True
             if servo:
+                servo.set_target(1, 85 if descending else 89 if alt > 0 else 90)
                 servo.set_target(3, 120)
 
     def _autopilot_control(self, throttle, servo):
