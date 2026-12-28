@@ -19,16 +19,19 @@ class SimulationWebSocket:
             @app.websocket("/ws/simulations/{name}")
             async def websocket_endpoint(websocket: WebSocket, name: str):
                 await websocket.accept()
-                self.clients.add(websocket)
                 sim = self.server.get_simulation(name)
+                if sim is None:
+                    # The REST routes answer 404 here; staying open would leave
+                    # the client waiting for a state that never comes.
+                    await websocket.close(code=1008, reason="Simulation not found")
+                    return
+                self.clients.add(websocket)
                 try:
                     while True:
                         data = await websocket.receive_text()
-                        if data == "tick" and sim:
+                        if data == "tick":
                             sim.tick()
-                        if sim:
-                            state = sim.get_state()
-                            await websocket.send_json(state)
+                        await websocket.send_json(sim.get_state())
                         await asyncio.sleep(0.01)
                 except Exception:
                     self.clients.discard(websocket)

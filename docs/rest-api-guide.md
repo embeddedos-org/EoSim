@@ -7,7 +7,7 @@ EoSim includes a FastAPI-based REST API for remote simulation control.
 ```bash
 pip install "eosim[api]"
 # or
-pip install fastapi uvicorn
+pip install fastapi uvicorn websockets
 ```
 
 ## Starting the Server
@@ -48,7 +48,7 @@ python -m eosim.api.server
 
 | Protocol | Endpoint | Description |
 |----------|----------|-------------|
-| WS | `/ws/simulations/{name}` | Real-time state streaming |
+| WS | `/ws/simulations/{name}` | State after each message; `tick` advances one tick |
 
 ## WebSocket Usage
 
@@ -58,8 +58,12 @@ ws.onmessage = (event) => {
     const state = JSON.parse(event.data);
     console.log('State:', state);
 };
-ws.send('tick');  // Advance simulation
+ws.onopen = () => ws.send('tick');  // Advance simulation
 ```
+
+Every message is answered with the current state; `tick` advances the simulation
+first. A name that is not registered with the server closes the socket with code
+1008.
 
 ## Interactive Docs
 

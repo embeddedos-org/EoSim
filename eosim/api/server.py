@@ -128,8 +128,10 @@ class EoSimAPIServer:
 
     def _register_routes(self) -> None:
         from eosim.api.routes import register_routes
+        from eosim.api.websocket import SimulationWebSocket
 
         register_routes(self.app, self)
+        SimulationWebSocket(self).register(self.app)
 
     def run(self) -> None:
         """Start the uvicorn server."""
