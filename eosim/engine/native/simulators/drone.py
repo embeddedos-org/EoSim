@@ -49,8 +49,11 @@ class DroneSimulator:
         self.scenario = ""
         self._scenario_step = 0
         self._pid_alt = {"p": 0.5, "i": 0.01, "d": 0.2, "integral": 0, "prev_error": 0}
-        self._pid_roll = {"p": 0.8, "i": 0.02, "d": 0.3, "integral": 0, "prev_error": 0}
-        self._pid_pitch = {"p": 0.8, "i": 0.02, "d": 0.3, "integral": 0, "prev_error": 0}
+        # The attitude follows the motor split within one 10 ms tick, so the
+        # derivative gain has to stay well under that period (0.3 made it 30 per
+        # degree of change per tick, and the loop diverged into the clamps).
+        self._pid_roll = {"p": 0.8, "i": 0.02, "d": 0.0005, "integral": 0, "prev_error": 0}
+        self._pid_pitch = {"p": 0.8, "i": 0.02, "d": 0.0005, "integral": 0, "prev_error": 0}
         self._home_lat = 0
         self._home_lon = 0
         self._waypoint_idx = 0
@@ -176,13 +179,7 @@ class DroneSimulator:
             alt_correction = self._pid_compute(self._pid_alt, alt_error)
             base_throttle = 50 + max(-30, min(30, alt_correction))
 
-        if mode == "STABILIZE":
-            roll_error = 0 - self.state.get("roll_deg", 0)
-            pitch_error = 0 - self.state.get("pitch_deg", 0)
-            roll_cmd = self._pid_compute(self._pid_roll, roll_error)
-            pitch_cmd = self._pid_compute(self._pid_pitch, pitch_error)
-
-        if mode == "LOITER":
+        if mode == "STABILIZE" or mode == "LOITER":
             roll_error = 0 - self.state.get("roll_deg", 0)
             pitch_error = 0 - self.state.get("pitch_deg", 0)
             roll_cmd = self._pid_compute(self._pid_roll, roll_error)
@@ -217,10 +214,13 @@ class DroneSimulator:
                     gps.heading_deg = math.degrees(math.atan2(dlon, dlat)) % 360
 
         motor_mix = [
-            base_throttle - roll_cmd + pitch_cmd,
+            # roll_deg below is positive when motor 0 outpulls motor 1, so a
+            # positive roll_cmd has to raise motor 0; the other way round is
+            # positive feedback.
             base_throttle + roll_cmd + pitch_cmd,
-            base_throttle + roll_cmd - pitch_cmd,
+            base_throttle - roll_cmd + pitch_cmd,
             base_throttle - roll_cmd - pitch_cmd,
+            base_throttle + roll_cmd - pitch_cmd,
         ]
 
         failed = self.state.get("motor_failure", -1)
