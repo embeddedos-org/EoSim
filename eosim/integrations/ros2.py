@@ -37,6 +37,35 @@ import threading
 _LOOPBACK_LOCK = threading.Lock()
 _LOOPBACK_BUS = {}
 
+# rclpy has one context per process. It is shared by every bridge on the rclpy
+# transport and possibly by the host program, which may have started it.
+_RCLPY_LOCK = threading.Lock()
+_RCLPY = {"bridges": 0, "started_here": False}
+
+
+def _join_rclpy():
+    import rclpy
+
+    with _RCLPY_LOCK:
+        try:
+            rclpy.init()
+            _RCLPY["started_here"] = True
+        except RuntimeError:
+            if not rclpy.ok():  # a real failure, not "already initialised"
+                raise
+        _RCLPY["bridges"] += 1
+    return rclpy
+
+
+def _leave_rclpy():
+    import rclpy
+
+    with _RCLPY_LOCK:
+        _RCLPY["bridges"] -= 1
+        if _RCLPY["bridges"] == 0 and _RCLPY["started_here"]:
+            _RCLPY["started_here"] = False
+            rclpy.shutdown()
+
 
 def _loopback_subscribe(topic, callback):
     with _LOOPBACK_LOCK:
@@ -120,10 +149,12 @@ class ROS2Bridge:
             self._transport = "loopback"
             return True
         try:
-            import rclpy
-
-            rclpy.init()
-            self._node = rclpy.create_node(self.node_name)
+            rclpy = _join_rclpy()
+            try:
+                self._node = rclpy.create_node(self.node_name)
+            except Exception:
+                _leave_rclpy()
+                raise
             self._connected = True
             self._transport = "rclpy"
         except (ImportError, Exception):
@@ -144,12 +175,11 @@ class ROS2Bridge:
             self._loopback_callbacks = []
         if self._node:
             self._node.destroy_node()
-        try:
-            import rclpy
-
-            rclpy.shutdown()
-        except Exception:
-            pass
+        if self._transport == "rclpy":
+            try:
+                _leave_rclpy()
+            except Exception:
+                pass
         self._node = None
         self._connected = False
         self._transport = None
