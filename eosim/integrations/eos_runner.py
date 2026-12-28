@@ -123,6 +123,8 @@ def run_eos_tests(source_dir: str, build_dir: str = None) -> EosTestSuite:
 
     if not build_dir:
         build_dir = os.path.join(source_dir, "eosim-build")
+    # The tests run with cwd=build_dir, where a relative path to them would not resolve.
+    build_dir = os.path.abspath(build_dir)
 
     # Build first
     ok, log = build_eos(source_dir, build_dir, tests=True)
