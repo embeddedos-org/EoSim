@@ -2,6 +2,7 @@
 # Copyright (c) 2026 EoS Project
 """Advanced composite peripherals for EoSim simulation."""
 
+import hashlib
 import random
 
 from eosim.engine.native.peripherals.composites import CompositeBase
@@ -88,8 +89,13 @@ class TPMModule(CompositeBase):
         pass
 
     def extend_pcr(self, index, value):
+        """TPM 2.0 extend, SHA-256 bank: PCR = SHA-256(PCR || value).
+
+        ``value`` is the measurement digest as an integer of up to 256 bits.
+        """
         if 0 <= index < self.pcr_count:
-            self.pcrs[index] ^= value
+            data = self.pcrs[index].to_bytes(32, "big") + value.to_bytes(32, "big")
+            self.pcrs[index] = int.from_bytes(hashlib.sha256(data).digest(), "big")
 
 
 class PowerManager(CompositeBase):

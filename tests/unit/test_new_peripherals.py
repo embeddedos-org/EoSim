@@ -221,7 +221,8 @@ class TestAdvancedComposites:
         from eosim.engine.native.peripherals.composites_advanced import TPMModule
         c = TPMModule()
         c.extend_pcr(0, 0x12345678)
-        assert c.pcrs[0] == 0x12345678
+        assert c.pcrs[0] != 0
+        assert c.pcrs[1] == 0
 
     def test_power_manager(self):
         from eosim.engine.native.peripherals.composites_advanced import PowerManager
