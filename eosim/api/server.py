@@ -167,18 +167,15 @@ class EoSimAPIServer:
 
 def create_app():
     """Factory function for ASGI servers (uvicorn, gunicorn)."""
-    server = EoSimAPIServer(
-        host=os.environ.get("EOSIM_HOST", "0.0.0.0"),
-        port=int(os.environ.get("EOSIM_PORT", "8080")),
-        workers=int(os.environ.get("EOSIM_WORKERS", "1")),
-    )
-    return server.create_app()
+    # Host, port and workers belong to the ASGI server that imports the app, so
+    # EOSIM_PORT and EOSIM_WORKERS are not read (or able to fail) here.
+    return EoSimAPIServer().create_app()
 
 
 # Module-level app for: uvicorn eosim.api.server:app
 try:
     app = create_app()
-except Exception:
+except RuntimeError:  # FastAPI is not installed; the module must still import
     app = None
 
 
