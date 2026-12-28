@@ -57,7 +57,6 @@ OPTIMIZE_OUTPUT_JAVA   = NO
 # Python / Doxypypy
 #---------------------------------------------------------------------------
 EXTENSION_MAPPING      = py=Python
-FILTER_PATTERNS        = *.py="python3 -m doxypypy -a -c"
 # If doxypypy is not installed, comment the FILTER_PATTERNS line above
 # and docstrings will still be extracted (less formatted)
 

@@ -2,7 +2,7 @@
 #
 # Prerequisites:
 #   sudo apt install pandoc texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended
-#   pip install doxypypy
+#   sudo apt install doxygen graphviz
 #
 # Usage:
 #   make pdf        — Generate PDF book via Pandoc + LaTeX

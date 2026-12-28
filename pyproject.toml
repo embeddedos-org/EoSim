@@ -43,7 +43,6 @@ viz = ["matplotlib>=3.5"]
 elf = ["pyelftools>=0.29"]
 hil = ["pyserial>=3.5"]
 api = ["fastapi>=0.100", "uvicorn>=0.23"]
-docs = ["doxypypy>=0.8"]
 all = [
     "matplotlib>=3.5",
     "pyelftools>=0.29",
