@@ -202,7 +202,7 @@ PRODUCT_CATALOG: dict[str, ProductTemplate] = {
         modeling="deterministic",
         description="5G/LTE base station radio unit controller",
         default_platform="jetson-orin",
-        simulator_class="BaseSimulator",
+        simulator_class="TelecomSimulator",
     ),
     "tactical_radio": ProductTemplate(
         name="tactical_radio",
@@ -215,7 +215,7 @@ PRODUCT_CATALOG: dict[str, ProductTemplate] = {
         modeling="deterministic",
         description="Software-defined tactical radio with encryption",
         default_platform="stm32h7",
-        simulator_class="BaseSimulator",
+        simulator_class="DefenseSimulator",
     ),
     "smart_meter": ProductTemplate(
         name="smart_meter",
@@ -254,7 +254,7 @@ PRODUCT_CATALOG: dict[str, ProductTemplate] = {
         modeling="deterministic",
         description="Autonomous underwater vehicle — navigation, depth, comms",
         default_platform="stm32h7",
-        simulator_class="BaseSimulator",
+        simulator_class="SubmarineSimulator",
     ),
     "ag_drone": ProductTemplate(
         name="ag_drone",
