@@ -246,7 +246,7 @@ python -m eosim.mcp
 Planned: `i2c_poke`, `spi_poke` (tracked in issue #37).
 
 Implemented methods are `server/discover`, `tools/list`, `tools/call` and
-`ping`. There is no `initialize` handshake; every request with an `id` must carry `_meta`
+`ping`. There is no `initialize` handshake; every request with an `id` must carry `params._meta`
 with `io.modelcontextprotocol/protocolVersion` and
 `io.modelcontextprotocol/clientCapabilities`. Tool arguments are validated
 against each tool's `inputSchema`. See
