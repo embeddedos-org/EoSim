@@ -12,6 +12,11 @@ from typing import Optional
 
 logger = logging.getLogger(__name__)
 
+# Most bytes moved by one memory packet. A stub's buffer is finite: QEMU's holds
+# 4096 characters, two per byte. It answers a longer read with E22 and drops a
+# longer write without any answer.
+MEMORY_CHUNK = 1024
+
 
 class GDBError(Exception):
     """GDB protocol or communication error."""
@@ -138,17 +143,23 @@ class GDBRemoteClient:
 
     def read_memory(self, addr: int, length: int) -> bytes:
         """Read memory at address. Returns bytes."""
-        resp = self._command(f"m{addr:x},{length:x}")
-        if not resp or resp.startswith("E"):
-            raise GDBError(f"Memory read failed: {resp}")
-        return bytes.fromhex(resp)
+        data = b""
+        while True:
+            size = min(length - len(data), MEMORY_CHUNK)
+            resp = self._command(f"m{addr + len(data):x},{size:x}")
+            if not resp or resp.startswith("E"):
+                raise GDBError(f"Memory read failed: {resp}")
+            data += bytes.fromhex(resp)
+            if len(data) >= length:
+                return data
 
     def write_memory(self, addr: int, data: bytes):
         """Write memory at address."""
-        hex_data = data.hex()
-        resp = self._command(f"M{addr:x},{len(data):x}:{hex_data}")
-        if resp != "OK":
-            raise GDBError(f"Memory write failed: {resp}")
+        for start in range(0, len(data) or 1, MEMORY_CHUNK):
+            chunk = data[start : start + MEMORY_CHUNK]
+            resp = self._command(f"M{addr + start:x},{len(chunk):x}:{chunk.hex()}")
+            if resp != "OK":
+                raise GDBError(f"Memory write failed: {resp}")
 
     # --- Breakpoints ---
 
