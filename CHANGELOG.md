@@ -80,6 +80,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **`eosim run` keeps console output on timeout and fails:** on a Renode timeout it printed "saving log" but wrote no log, discarded the output captured so far and exited 0; on a QEMU timeout the log held only the command line. Both now write the partial stdout/stderr to the log, print it, and exit 1.
+- **`eosim validate` reports a file it cannot parse.** Invalid YAML, a file that is not UTF-8 or a directory ended in a traceback, and one such file stopped `--all` before the remaining platforms were checked. Each is now an `ERROR:` line and counts as a failed config. Tests: `tests/unit/test_cli_validate_unreadable.py`.
 
 ## [3.0.1] - 2026-05-27
 
