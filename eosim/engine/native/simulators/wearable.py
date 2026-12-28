@@ -62,6 +62,7 @@ class WearableSimulator:
     def load_scenario(self, name: str):
         if name not in self.SCENARIOS:
             return
+        self._end_activity()
         self.scenario = name
         self._scenario_step = 0
         self.state["scenario"] = name
@@ -87,6 +88,17 @@ class WearableSimulator:
                 haptic.intensity = 200
                 haptic.duration_ms = 500
                 haptic._remaining_ms = 500
+
+    def _end_activity(self):
+        """Put back the sensor values that the current scenario drove."""
+        if self.scenario in ("step_counting", "workout_detection"):
+            imu = self.vm.peripherals.get("imu0")
+            if imu:
+                imu.set_accel(0, 0, 9.81)
+        if self.scenario == "workout_detection":
+            spo2 = self.vm.peripherals.get("spo2_0")
+            if spo2:
+                spo2.set_value(98, 72)
 
     def tick(self):
         self.tick_count += 1
