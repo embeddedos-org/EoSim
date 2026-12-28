@@ -67,6 +67,10 @@ class ConstructionSimulator:
             self.state["fuel_level_pct"] = max(0, self.state["fuel_level_pct"] - 0.005)
 
     def _apply_scenario(self):
+        if self.state["fuel_level_pct"] <= 0:
+            # No fuel, no hydraulic power: the engine stops and the work with it.
+            self.state["engine_rpm"] = 0
+            return
         if not self.scenario:
             return
         if self.scenario == "crane_lift":
