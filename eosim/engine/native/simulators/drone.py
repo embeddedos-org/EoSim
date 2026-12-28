@@ -93,6 +93,9 @@ class DroneSimulator:
             self._scenario_step = 0
             self.state["scenario"] = name
             self._waypoint_idx = 0
+            # Wind and motor failure belong to the scenario that injects them.
+            self._wind = [0, 0]
+            self.state["motor_failure"] = -1
 
             if name == "takeoff":
                 self.set_flight_mode("ALT_HOLD")
