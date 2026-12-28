@@ -8,6 +8,7 @@ and execution control. Works with any GDB server (QEMU -gdb, OpenOCD, etc.).
 
 import logging
 import socket
+import threading
 from typing import Optional
 
 logger = logging.getLogger(__name__)
@@ -48,6 +49,10 @@ class GDBRemoteClient:
             else list(AARCH64_REG_SIZES)
         )
         self._no_ack_mode = False
+        # TargetStateBridge polls from its own thread while the owner of the
+        # client steps or reads memory over the same connection. A reply does
+        # not say which command it answers, so only one may be in flight.
+        self._lock = threading.Lock()
 
     def connect(self, host: str = "localhost", port: int = 1234, timeout: float = 5.0):
         """Connect to GDB server."""
@@ -97,8 +102,9 @@ class GDBRemoteClient:
         return buf.decode("ascii", errors="replace")
 
     def _command(self, cmd: str) -> str:
-        self._send_packet(cmd)
-        return self._recv_packet()
+        with self._lock:
+            self._send_packet(cmd)
+            return self._recv_packet()
 
     # --- Register access ---
 
