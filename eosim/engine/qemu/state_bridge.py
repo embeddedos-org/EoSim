@@ -79,6 +79,12 @@ class TargetStateBridge:
             state.sp = regs.get("r13", regs.get("sp", state.sp))
             state.lr = regs.get("r14", regs.get("lr", state.lr))
             state.cpsr = regs.get("cpsr", state.cpsr)
+        elif arch in ("riscv32", "riscv64"):
+            for i in range(min(32, len(state.regs))):
+                state.regs[i] = regs.get(f"x{i}", state.regs[i])
+            state.pc = regs.get("pc", state.pc)
+            state.lr = regs.get("x1", state.lr)  # ra
+            state.sp = regs.get("x2", state.sp)  # sp
         else:
             for i in range(min(31, len(state.regs))):
                 key = f"x{i}"

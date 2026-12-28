@@ -496,8 +496,7 @@ class QemuLiveEngine:
             try:
                 from eosim.engine.qemu.gdb_client import GDBRemoteClient
 
-                arch_map = {"arm64": "aarch64", "aarch64": "aarch64"}
-                gdb_arch = arch_map.get(platform.arch, "arm")
+                gdb_arch = "aarch64" if platform.arch == "arm64" else platform.arch
                 self._gdb = GDBRemoteClient(arch=gdb_arch)
                 self._gdb.connect(port=gdb_port)
             except Exception as e:
