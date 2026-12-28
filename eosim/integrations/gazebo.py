@@ -96,7 +96,7 @@ class GazeboConnection:
 
     def step(self, steps: int = 1):
         try:
-            cmd = ["gz", "world", "-s", "-r", str(steps)]
+            cmd = ["gz", "world", "--multi-step", str(steps)]
             subprocess.run(cmd, capture_output=True, text=True, timeout=10)
         except (subprocess.SubprocessError, FileNotFoundError):
             pass
