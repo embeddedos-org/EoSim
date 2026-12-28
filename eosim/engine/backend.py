@@ -221,14 +221,22 @@ class XPlaneEngine:
     def available() -> bool:
         import socket
 
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         try:
-            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-            s.settimeout(1.0)
+            s.settimeout(0.2)
+            # connect() on a UDP socket only stores the address. Send a datagram
+            # that X-Plane ignores: with no listener the host answers "port
+            # unreachable", which the next receive reports as an error.
             s.connect(("127.0.0.1", 49000))
-            s.close()
+            s.send(b"\0")
+            s.recv(1)
             return True
+        except socket.timeout:
+            return True  # something holds the port and stayed silent
         except OSError:
             return False
+        finally:
+            s.close()
 
     @staticmethod
     def run(platform, timeout=60, log_file=""):
