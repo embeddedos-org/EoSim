@@ -19,6 +19,10 @@ class NS3Bridge:
     def run_script(self, script_name, args=None, timeout=60):
         cmd = ["ns3", "run", script_name]
         if args:
+            # ns3 rejects unknown options unless they follow "--". A caller that
+            # writes its own "--" can still put ns3 options in front of it.
+            if "--" not in args:
+                cmd.append("--")
             cmd.extend(args)
         try:
             result = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
