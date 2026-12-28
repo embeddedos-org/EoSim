@@ -345,7 +345,10 @@ def sim_flash(
         return plan
 
     os.makedirs(staged_dir, exist_ok=True)
-    shutil.copy2(firmware, staged_path)
+    # Re-staging the staged_path a previous call returned: the image is already
+    # in place and copy2 would raise SameFileError. The sidecar is refreshed.
+    if not (os.path.exists(staged_path) and os.path.samefile(firmware, staged_path)):
+        shutil.copy2(firmware, staged_path)
     meta_path = staged_path + ".meta.json"
     with open(meta_path, "w", encoding="utf-8") as mf:
         json.dump(
