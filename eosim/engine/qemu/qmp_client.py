@@ -78,9 +78,15 @@ class QMPClient:
         msg = {"execute": command}
         if arguments:
             msg["arguments"] = arguments
-        with self._lock:
-            self._send_json(msg)
-            return self._recv_response()
+        events: list[dict] = []
+        try:
+            with self._lock:
+                self._send_json(msg)
+                return self._recv_response(events)
+        finally:
+            # Outside the lock: a handler may call execute() itself.
+            for event in events:
+                self._dispatch_event(event)
 
     def _send_json(self, obj):
         data = json.dumps(obj).encode("utf-8") + b"\r\n"
@@ -98,11 +104,12 @@ class QMPClient:
                 raise QMPError("Connection closed")
             self._recv_buffer += chunk
 
-    def _recv_response(self) -> dict:
+    def _recv_response(self, events: list[dict]) -> dict:
+        """Return the next reply; events that arrive before it go into ``events``."""
         while True:
             msg = self._recv_json()
             if "event" in msg:
-                self._dispatch_event(msg)
+                events.append(msg)
                 continue
             return msg
 
