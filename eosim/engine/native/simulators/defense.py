@@ -47,9 +47,15 @@ class DefenseSimulator:
 
     def load_scenario(self, name):
         if name in self.SCENARIOS:
+            if self.scenario == "jamming_response" and self.state["jamming_detected"]:
+                self._end_jamming()
             self.scenario = name
             self._scenario_step = 0
             self.state["scenario"] = name
+
+    def _end_jamming(self):
+        self.state["jamming_detected"] = False
+        self.state["threat_level"] = "green"
 
     def tick(self):
         self.tick_count += 1
@@ -80,7 +86,7 @@ class DefenseSimulator:
                 self.state["threat_level"] = "red"
             if self._scenario_step == 30:
                 self.state["radio_freq_mhz"] += 50  # frequency hop
-                self.state["jamming_detected"] = False
+                self._end_jamming()
         elif self.scenario == "crypto_ops":
             self.state["encryption_active"] = True
         self._scenario_step += 1
