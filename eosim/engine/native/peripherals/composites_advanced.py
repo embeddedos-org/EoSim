@@ -69,6 +69,9 @@ class SecureElement(CompositeBase):
 
     def read_reg(self, offset):
         if offset == 0x00:
+            # A new word per read, like a hardware RNG data register: firmware
+            # reads it several times in a row to build a key.
+            self.rng_value = random.randint(0, 0xFFFFFFFF)
             return self.rng_value
         if offset == 0x04:
             return self.keys_stored
