@@ -588,7 +588,8 @@ The central data model representing a simulation target.
 ```python
 from eosim.core import Platform
 
-platform = Platform.from_yaml("platforms/stm32f4/platform.yml")
+# Paths on this page are relative to the root of a clone.
+platform = Platform.from_yaml("eosim/platforms/stm32f4/platform.yml")
 
 print(platform.name)            # "stm32f4"
 print(platform.arch)            # "arm"
@@ -601,9 +602,9 @@ print(platform.modeling)        # "deterministic"
 
 # Nested configs
 print(platform.runtime.memory_mb)   # 128
-print(platform.runtime.timeout_s)   # 60
-print(platform.boot.firmware)       # path to firmware binary
-print(platform.qemu.machine)        # "virt"
+print(platform.runtime.timeout_s)   # None (not set in this file)
+print(platform.boot.firmware)       # None (not set in this file)
+print(platform.qemu.machine)        # "lm3s6965evb"
 ```
 
 #### Platform Fields
@@ -619,22 +620,20 @@ print(platform.qemu.machine)        # "virt"
 | `platform_class` | `str` | Platform classification (mcu, sbc, soc, ...) |
 | `domain` | `str` | Simulation domain (automotive, medical, ...) |
 | `modeling` | `str` | Modeling method (deterministic, cfd, ...) |
-| `boot` | `BootConfig` | Kernel, rootfs, DTB, firmware paths |
+| `boot` | `BootConfig` | Kernel, rootfs, initrd, firmware paths |
 | `qemu` | `QemuConfig` | QEMU machine, CPU, extra args |
 | `runtime` | `RuntimeConfig` | Memory, headless mode, UART, timeout |
-| `artifacts` | `ArtifactConfig` | Output directories for logs, traces, reports |
-| `checks` | `List[TestCheck]` | Test assertions to run |
+| `domain_config`, `modeling_config` | `dict` | Free-form domain and modeling settings |
+| `resc` | `str` | Renode script path |
 | `source_dir` | `str` | Path to platform config directory |
 
 #### Nested Config Types
 
-**BootConfig:** `kernel`, `rootfs`, `dtb`, `firmware`, `initrd`, `append`
+**BootConfig:** `kernel`, `rootfs`, `initrd`, `firmware`, `append` (all `None` by default)
 
-**QemuConfig:** `machine` (default: `"virt"`), `cpu`, `extra_args`, `gdb_port` (1234), `qmp_port` (4444), `qmp_socket`, `start_paused`
+**QemuConfig:** `machine` (default: `"virt"`), `cpu`, `extra_args`, `gdb_port`, `qmp_port`, `start_paused` (False), `firmware_drive`; the others default to `None`
 
-**RuntimeConfig:** `memory_mb` (512), `headless` (True), `uart` (`"sysbus.uart0"`), `timeout_s` (60)
-
-**ArtifactConfig:** `log_dir` (`"out/logs"`), `trace_dir` (`"out/traces"`), `report_dir` (`"out/reports"`)
+**RuntimeConfig:** `memory_mb` (512), `headless` (True), `uart` (`None`), `timeout_s` (`None`)
 
 ### discover_platforms()
 
@@ -643,7 +642,7 @@ Scan a directory for platform YAML configurations.
 ```python
 from eosim.core import discover_platforms
 
-platforms = discover_platforms("platforms/")
+platforms = discover_platforms("eosim/platforms/")
 # Returns: Dict[str, Platform]
 
 for name, platform in platforms.items():
@@ -658,9 +657,9 @@ Filterable, searchable catalog of platforms.
 from eosim.core import PlatformRegistry
 
 # Create from a directory
-registry = PlatformRegistry("platforms/")
+registry = PlatformRegistry("eosim/platforms/")
 
-# Or from a pre-loaded dict
+# Or from a pre-loaded dict, such as the result of discover_platforms()
 registry = PlatformRegistry.from_dict(platforms)
 
 # List all
@@ -690,8 +689,6 @@ stats = registry.stats()
 registry.vendors()    # ["Espressif", "Nordic", "Raspberry Pi", "ST", ...]
 registry.arches()     # ["arc", "arm", "arm64", "mipsel", "riscv64", ...]
 registry.classes()    # ["automotive", "devboard", "mcu", "sbc", ...]
-registry.engines()    # ["eosim", "hil", "qemu", "renode", ...]
-registry.domains()    # ["automotive", "consumer", "industrial", ...]
 ```
 
 ---
@@ -706,7 +703,7 @@ Validate a platform configuration dictionary against the schema.
 from eosim.core.schema import validate_platform
 import yaml
 
-with open("platforms/stm32f4/platform.yml") as f:
+with open("eosim/platforms/stm32f4/platform.yml") as f:
     data = yaml.safe_load(f)
 
 errors = validate_platform(data)
@@ -757,7 +754,7 @@ Select the best available engine for a platform.
 from eosim.core import Platform
 from eosim.engine import get_engine
 
-platform = Platform.from_yaml("platforms/stm32f4/platform.yml")
+platform = Platform.from_yaml("eosim/platforms/stm32f4/platform.yml")
 engine = get_engine(platform)
 
 result = engine.run(platform)
@@ -792,13 +789,12 @@ The EoSim native simulation VM.
 from eosim.engine.native import VirtualMachine
 
 vm = VirtualMachine()
-vm.load_firmware("firmware.bin")
-vm.run(max_cycles=100000, timeout=30)
+vm.load_firmware("firmware.bin")       # False if the file does not exist
+outcome = vm.run(max_cycles=100000, timeout_s=30)
 
-state = vm.dump_state()
-print(state["cpu"])       # CPU register state
-print(state["memory"])    # Memory region summary
-print(state["uart"])      # UART output buffer
+print(outcome["success"], outcome["reason"])
+print(vm.get_uart_output())  # UART output buffer
+print(vm.dump_state())       # CPU registers, peripherals and memory regions, as text
 ```
 
 ---
@@ -833,7 +829,7 @@ from eosim.core.domains import get_domain, list_domains, suggest_platforms
 domains = list_domains()
 
 auto = get_domain("automotive")
-print(auto.safety_level)
+print(auto.safety_levels)
 print(auto.standards)
 print(auto.typical_arches)
 ```
@@ -849,10 +845,10 @@ methods = list_modeling_methods()
 
 cfd = get_modeling("cfd")
 print(cfd.description)
-print(cfd.compatible_engines)
+print(cfd.engine_support)
 print(cfd.parameters)
 
-is_valid = validate_modeling_for_engine("cfd", "openfoam")  # True
+warnings = validate_modeling_for_engine("cfd", "openfoam")  # [] when supported
 ```
 
 ---
@@ -872,9 +868,9 @@ checks = [
     {"type": "timeout", "seconds": 60},
 ]
 
-results = run_checks(sim_result, checks)
+results = run_checks(result, checks)   # result: the SimResult of a run
 for r in results:
-    print(f"  {'PASS' if r.passed else 'FAIL'}: {r.check_type} — {r.message}")
+    print(f"  {'PASS' if r.passed else 'FAIL'}: {r.name} — {r.message}")
 ```
 
 ---
@@ -884,11 +880,15 @@ for r in results:
 ```python
 from eosim.artifacts import collect_artifacts, generate_junit
 
-# Collect simulation logs and traces
-artifacts = collect_artifacts(sim_result)
+# Write <platform>-report.json for a SimResult
+artifacts = collect_artifacts(result, output_dir="out/artifacts")
 
 # Generate JUnit XML for CI integration
-generate_junit(check_results, output_path="out/reports/junit.xml")
+# (one dict per run: platform, success, duration_s)
+generate_junit(
+    [{"platform": result.platform, "success": result.success, "duration_s": result.duration_s}],
+    output="out/reports/junit.xml",
+)
 ```
 
 ---
@@ -900,14 +900,13 @@ Persistent job queue for batch simulation management.
 ```python
 from eosim.core.jobs import JobQueue
 
-queue = JobQueue()
-job_id = queue.submit(platform="stm32f4", engine="eosim")
+queue = JobQueue("out/jobs")          # one JSON file per job in this directory
+job = queue.submit(platform="stm32f4", engine="eosim")
 
-job = queue.get(job_id)
-print(job.status)
+print(queue.get(job.job_id).status)   # "pending"
 
-pending = queue.list_jobs(status="pending")
-queue.update(job_id, status="completed")
+pending = [j for j in queue.list_jobs() if j.status == "pending"]
+queue.update(job.job_id, status="completed")
 ```
 
 ---
@@ -919,14 +918,13 @@ Detect host OS capabilities and resolve tool paths.
 ```python
 from eosim.core.host import HostEnvironment
 
-host = HostEnvironment()
-print(host.os_name)          # "Linux", "Windows", "macOS"
-print(host.is_ci)            # True if running in CI
-print(host.is_wsl)           # True if running in WSL
+host = HostEnvironment.detect()
+print(host.os_name)          # "linux", "windows", "macos"
+print(host.arch)             # e.g. "x86_64"
+print(host.platform_info())  # dict: os, arch, python, shell
 
-qemu = host.resolve_qemu("arm")     # Path to qemu-system-arm
-renode = host.resolve_renode()        # Path to renode binary
-arches = host.supported_arches()      # List of QEMU-supported arches
+qemu = host.resolve_binary("qemu-system-arm")  # path, or None if not installed
+renode = host.resolve_renode()                 # path, or None if not installed
 ```
 
 # === docs/platform-authoring.md ===
