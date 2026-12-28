@@ -67,6 +67,20 @@ function setLang(code, name) {
   chrome.storage.local.set({ lang: code });
 }
 
+// ─── Event Handlers ───────────────────────────────────────────────────────────
+// Extension pages do not run inline handlers (onclick="…"), so they are added here.
+function onClick(selector, handler) {
+  document.querySelectorAll(selector).forEach(el =>
+    el.addEventListener('click', () => handler(el.dataset)));
+}
+
+onClick('[data-tab]', ({ tab }) => showTab(tab));
+onClick('[data-sim]', ({ sim }) => launchSim(sim));
+onClick('[data-lang]', ({ lang, langName }) => setLang(lang, langName));
+
+const ACTIONS = { openDashboard, newSim, openApp, openMetrics };
+onClick('[data-action]', ({ action }) => ACTIONS[action]());
+
 // ─── Init ─────────────────────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
   chrome.storage.local.get(['lang'], (result) => {

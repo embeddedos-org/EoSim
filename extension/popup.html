@@ -59,9 +59,9 @@
 </div>
 
 <div class="tabs">
-  <button class="tab active" onclick="showTab('sims')">Simulations</button>
-  <button class="tab" onclick="showTab('metrics')">Metrics</button>
-  <button class="tab" onclick="showTab('lang')">Language</button>
+  <button class="tab active" data-tab="sims">Simulations</button>
+  <button class="tab" data-tab="metrics">Metrics</button>
+  <button class="tab" data-tab="lang">Language</button>
 </div>
 
 <div class="content">
@@ -69,18 +69,18 @@
   <div id="tab-sims">
     <div class="section-title">Quick Launch</div>
     <div class="sim-grid" id="simGrid">
-      <div class="sim-card" onclick="launchSim('network')"><div class="icon">🌐</div><div class="name">Network</div><div class="status">Ready</div></div>
-      <div class="sim-card" onclick="launchSim('robotics')"><div class="icon">🤖</div><div class="name">Robotics</div><div class="status">Ready</div></div>
-      <div class="sim-card running" onclick="launchSim('aerospace')"><div class="icon">✈️</div><div class="name">Aerospace</div><div class="status">● Running</div></div>
-      <div class="sim-card" onclick="launchSim('security')"><div class="icon">🔐</div><div class="name">Security</div><div class="status">Ready</div></div>
-      <div class="sim-card" onclick="launchSim('ai')"><div class="icon">🧠</div><div class="name">AI / ML</div><div class="status">Ready</div></div>
-      <div class="sim-card" onclick="launchSim('iot')"><div class="icon">📡</div><div class="name">IoT</div><div class="status">Ready</div></div>
+      <div class="sim-card" data-sim="network"><div class="icon">🌐</div><div class="name">Network</div><div class="status">Ready</div></div>
+      <div class="sim-card" data-sim="robotics"><div class="icon">🤖</div><div class="name">Robotics</div><div class="status">Ready</div></div>
+      <div class="sim-card running" data-sim="aerospace"><div class="icon">✈️</div><div class="name">Aerospace</div><div class="status">● Running</div></div>
+      <div class="sim-card" data-sim="security"><div class="icon">🔐</div><div class="name">Security</div><div class="status">Ready</div></div>
+      <div class="sim-card" data-sim="ai"><div class="icon">🧠</div><div class="name">AI / ML</div><div class="status">Ready</div></div>
+      <div class="sim-card" data-sim="iot"><div class="icon">📡</div><div class="name">IoT</div><div class="status">Ready</div></div>
     </div>
     <div class="quick-actions">
-      <button class="btn btn-primary" onclick="openDashboard()">Open Dashboard</button>
-      <button class="btn btn-success" onclick="newSim()">+ New Sim</button>
+      <button class="btn btn-primary" data-action="openDashboard">Open Dashboard</button>
+      <button class="btn btn-success" data-action="newSim">+ New Sim</button>
     </div>
-    <button class="open-app-btn" onclick="openApp()">Open EoSim Platform →</button>
+    <button class="open-app-btn" data-action="openApp">Open EoSim Platform →</button>
   </div>
 
   <!-- Metrics Tab -->
@@ -93,23 +93,23 @@
     <div class="metric-row"><span class="metric-label">Supported Tools</span><span class="metric-value">250+</span></div>
     <div class="metric-row"><span class="metric-label">API Endpoint</span><span class="metric-value" style="font-size:9px">api.eosim.io</span></div>
     <div class="metric-row"><span class="metric-label">Docs</span><span class="metric-value" style="font-size:9px">docs.eosim.io</span></div>
-    <button class="open-app-btn" style="margin-top:12px" onclick="openMetrics()">View Full Metrics →</button>
+    <button class="open-app-btn" style="margin-top:12px" data-action="openMetrics">View Full Metrics →</button>
   </div>
 
   <!-- Language Tab -->
   <div id="tab-lang" class="hidden">
     <div class="section-title">Interface Language</div>
     <div class="lang-grid">
-      <button class="lang-btn active" onclick="setLang('en','English')">EN</button>
-      <button class="lang-btn" onclick="setLang('es','Español')">ES</button>
-      <button class="lang-btn" onclick="setLang('zh','中文')">ZH</button>
-      <button class="lang-btn" onclick="setLang('hi','हिन्दी')">HI</button>
-      <button class="lang-btn" onclick="setLang('fr','Français')">FR</button>
-      <button class="lang-btn" onclick="setLang('ar','العربية')">AR</button>
-      <button class="lang-btn" onclick="setLang('pt','Português')">PT</button>
-      <button class="lang-btn" onclick="setLang('de','Deutsch')">DE</button>
-      <button class="lang-btn" onclick="setLang('ja','日本語')">JA</button>
-      <button class="lang-btn" onclick="setLang('ko','한국어')">KO</button>
+      <button class="lang-btn active" data-lang="en" data-lang-name="English">EN</button>
+      <button class="lang-btn" data-lang="es" data-lang-name="Español">ES</button>
+      <button class="lang-btn" data-lang="zh" data-lang-name="中文">ZH</button>
+      <button class="lang-btn" data-lang="hi" data-lang-name="हिन्दी">HI</button>
+      <button class="lang-btn" data-lang="fr" data-lang-name="Français">FR</button>
+      <button class="lang-btn" data-lang="ar" data-lang-name="العربية">AR</button>
+      <button class="lang-btn" data-lang="pt" data-lang-name="Português">PT</button>
+      <button class="lang-btn" data-lang="de" data-lang-name="Deutsch">DE</button>
+      <button class="lang-btn" data-lang="ja" data-lang-name="日本語">JA</button>
+      <button class="lang-btn" data-lang="ko" data-lang-name="한국어">KO</button>
     </div>
     <div style="margin-top:10px;padding:8px;background:var(--bg2);border-radius:var(--radius);font-size:11px;color:var(--text2)">
       Selected: <span id="selectedLang" style="color:var(--accent);font-weight:700">English</span>

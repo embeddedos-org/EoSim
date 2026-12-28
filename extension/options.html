@@ -52,29 +52,9 @@
   <label><input type="checkbox" id="notifs" style="width:auto;margin-right:8px"> Enable simulation status notifications</label>
 </div>
 
-<button class="btn" onclick="save()">Save Settings</button>
+<button class="btn" id="saveBtn">Save Settings</button>
 <span class="saved" id="savedMsg">✓ Saved!</span>
 
-<script>
-  chrome.storage.local.get(['apiBase','apiKey','lang','notifications'], (data) => {
-    if (data.apiBase) document.getElementById('apiBase').value = data.apiBase;
-    if (data.apiKey) document.getElementById('apiKey').value = data.apiKey;
-    if (data.lang) document.getElementById('lang').value = data.lang;
-    document.getElementById('notifs').checked = data.notifications !== false;
-  });
-
-  function save() {
-    chrome.storage.local.set({
-      apiBase: document.getElementById('apiBase').value,
-      apiKey: document.getElementById('apiKey').value,
-      lang: document.getElementById('lang').value,
-      notifications: document.getElementById('notifs').checked,
-    }, () => {
-      const msg = document.getElementById('savedMsg');
-      msg.style.display = 'inline';
-      setTimeout(() => msg.style.display = 'none', 2000);
-    });
-  }
-</script>
+<script src="options.js"></script>
 </body>
 </html>

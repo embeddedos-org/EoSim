@@ -34,4 +34,4 @@ The extension is published to:
 | `popup.html` / `popup.js` | Main popup UI |
 | `background.js` | Service worker for background tasks |
 | `content.js` | Content script injected into EoSim pages |
-| `options.html` | Settings/options page |
+| `options.html` / `options.js` | Settings/options page |
