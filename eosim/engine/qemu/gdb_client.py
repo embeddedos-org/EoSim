@@ -28,6 +28,21 @@ AARCH64_REG_SIZE = 8
 # 4 bytes for it, not 8 like the general-purpose registers before it.
 AARCH64_REG_SIZES = [AARCH64_REG_SIZE] * 33 + [4]
 
+# RISC-V register layout (x0-x31 + pc)
+RISCV_REG_NAMES = [f"x{i}" for i in range(32)] + ["pc"]
+
+_ARM_LAYOUT = (ARM_REG_NAMES, [ARM_REG_SIZE] * len(ARM_REG_NAMES))
+_AARCH64_LAYOUT = (AARCH64_REG_NAMES, AARCH64_REG_SIZES)
+# arch -> (names, sizes in bytes) of the "g" reply
+REG_LAYOUTS = {
+    "arm": _ARM_LAYOUT,
+    "arm32": _ARM_LAYOUT,
+    "aarch64": _AARCH64_LAYOUT,
+    "arm64": _AARCH64_LAYOUT,
+    "riscv32": (RISCV_REG_NAMES, [4] * 33),
+    "riscv64": (RISCV_REG_NAMES, [8] * 33),
+}
+
 
 class GDBRemoteClient:
     """GDB Remote Serial Protocol client for register/memory access and control.
@@ -40,13 +55,9 @@ class GDBRemoteClient:
         self._sock: Optional[socket.socket] = None
         self._connected = False
         self._arch = arch
-        self._reg_names = ARM_REG_NAMES if arch in ("arm", "arm32") else AARCH64_REG_NAMES
-        self._reg_size = ARM_REG_SIZE if arch in ("arm", "arm32") else AARCH64_REG_SIZE
-        self._reg_sizes = (
-            [ARM_REG_SIZE] * len(ARM_REG_NAMES)
-            if arch in ("arm", "arm32")
-            else list(AARCH64_REG_SIZES)
-        )
+        # No layout for this arch: memory, breakpoints and execution control
+        # still work; reading or writing registers raises GDBError.
+        self._reg_names, self._reg_sizes = REG_LAYOUTS.get(arch, ([], []))
         self._no_ack_mode = False
 
     def connect(self, host: str = "localhost", port: int = 1234, timeout: float = 5.0):
@@ -102,8 +113,13 @@ class GDBRemoteClient:
 
     # --- Register access ---
 
+    def _require_layout(self):
+        if not self._reg_names:
+            raise GDBError(f"No register layout for arch {self._arch!r}")
+
     def read_all_registers(self) -> dict[str, int]:
         """Read all CPU registers. Returns dict of name→value."""
+        self._require_layout()
         resp = self._command("g")
         if not resp or resp.startswith("E"):
             raise GDBError(f"Register read failed: {resp}")
@@ -128,7 +144,8 @@ class GDBRemoteClient:
 
     def write_register(self, index: int, value: int):
         """Write a single register by index."""
-        size = self._reg_sizes[index] if index < len(self._reg_sizes) else self._reg_size
+        self._require_layout()
+        size = self._reg_sizes[index] if index < len(self._reg_sizes) else self._reg_sizes[0]
         hex_val = value.to_bytes(size, "little").hex()
         resp = self._command(f"P{index:x}={hex_val}")
         if resp != "OK":
