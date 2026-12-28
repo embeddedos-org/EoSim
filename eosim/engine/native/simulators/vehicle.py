@@ -235,7 +235,8 @@ class VehicleSimulator:
             cycle = self.tick_count % 200
             if cycle < 80:
                 if throttle:
-                    throttle.target_pct = 30
+                    error = cfg["target_speed_kmh"] - self.state["speed_kmh"]
+                    throttle.target_pct = max(0, min(100, error * 2))
                 if brake:
                     brake.target_pct = 0
             elif cycle < 120:
@@ -267,7 +268,8 @@ class VehicleSimulator:
 
         elif self.scenario == "parking":
             if throttle:
-                throttle.target_pct = 5
+                error = cfg["target_speed_kmh"] - self.state["speed_kmh"]
+                throttle.target_pct = max(0, min(100, error * 2))
             if steering:
                 steering.target_angle = cfg.get("steering", 30)
 
