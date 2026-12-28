@@ -77,13 +77,15 @@ class OpenFOAMRunner:
             result["log"] = f"Solver not found: {self.solver}"
             return result
 
+        # The solver resolves -case against its cwd, which is the case itself.
+        case = os.path.abspath(self.case_dir)
         try:
             proc = subprocess.run(
-                [solver_path, "-case", self.case_dir],
+                [solver_path, "-case", case],
                 capture_output=True,
                 text=True,
                 timeout=timeout,
-                cwd=self.case_dir,
+                cwd=case,
             )
             self._log = proc.stdout + proc.stderr
             result["log"] = self._log[-2000:]
