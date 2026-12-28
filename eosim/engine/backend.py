@@ -52,7 +52,10 @@ class RenodeEngine:
         cmd = [renode, "--disable-xwt", "--plain", resc]
         start = time.time()
         try:
-            proc = subprocess.run(cmd, timeout=timeout, capture_output=True, text=True)
+            # A guest console can carry any byte (baud garbage, binary logs).
+            proc = subprocess.run(
+                cmd, timeout=timeout, capture_output=True, encoding="utf-8", errors="replace"
+            )
             result.exit_code = proc.returncode
             result.stdout = proc.stdout
             result.stderr = proc.stderr
@@ -144,7 +147,10 @@ class QemuEngine:
 
         start = time.time()
         try:
-            proc = subprocess.run(cmd, timeout=timeout, capture_output=True, text=True)
+            # A guest console can carry any byte (baud garbage, binary logs).
+            proc = subprocess.run(
+                cmd, timeout=timeout, capture_output=True, encoding="utf-8", errors="replace"
+            )
             result.exit_code = proc.returncode
             result.stdout = proc.stdout
             result.stderr = proc.stderr
