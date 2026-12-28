@@ -202,12 +202,12 @@ class TestQemuEngine:
         assert fake_run.call_args.kwargs["timeout"] == 11
         assert (res.success, res.exit_code, res.boot_detected) == (True, 0, True)
 
-    def test_missing_boot_images_are_not_passed(self, tmp_path, monkeypatch, fake_run):
+    def test_missing_boot_images_are_not_run(self, tmp_path, monkeypatch, fake_run):
+        """QEMU used to be started without the missing images, booting nothing."""
         monkeypatch.setattr(backend.shutil, "which", which_map({"qemu-system-arm": QEMU_ARM}))
         plat = make_platform(tmp_path, boot=BootConfig(kernel="nope", initrd="nope2"))
-        QemuEngine.run(plat)
-        cmd = fake_run.call_args.args[0]
-        assert "-kernel" not in cmd and "-initrd" not in cmd
+        assert QemuEngine.run(plat).success is False
+        fake_run.assert_not_called()
 
     def test_platform_without_extra_args(self, tmp_path, monkeypatch, fake_run):
         """QemuConfig.extra_args defaults to None; that must mean "no extra args"."""
