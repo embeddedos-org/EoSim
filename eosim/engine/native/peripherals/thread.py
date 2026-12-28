@@ -165,18 +165,25 @@ class ThreadMesh:
         return []
 
     def next_router_rloc16(self) -> int:
-        if self._next_router_id > MAX_ROUTERS:
-            raise ValueError("mesh router table full (sim limit)")
-        rloc16 = ROUTER_STEP * self._next_router_id
-        self._next_router_id += 1
-        return rloc16
+        # Count up and wrap, skipping addresses in use, so that an address is
+        # reused only when needed and the limit is on nodes in the mesh.
+        for i in range(MAX_ROUTERS):
+            router_id = (self._next_router_id - 1 + i) % MAX_ROUTERS + 1
+            rloc16 = ROUTER_STEP * router_id
+            if rloc16 not in self.nodes:
+                self._next_router_id = router_id + 1
+                return rloc16
+        raise ValueError("mesh router table full (sim limit)")
 
     def next_child_rloc16(self, parent_rloc16: int) -> int:
-        child_id = self._next_child_id.get(parent_rloc16, 0) + 1
-        if child_id > MAX_CHILDREN_PER_ROUTER:
-            raise ValueError("router child table full (sim limit)")
-        self._next_child_id[parent_rloc16] = child_id
-        return parent_rloc16 | child_id
+        last_id = self._next_child_id.get(parent_rloc16, 0)
+        for i in range(MAX_CHILDREN_PER_ROUTER):
+            child_id = (last_id + i) % MAX_CHILDREN_PER_ROUTER + 1
+            rloc16 = parent_rloc16 | child_id
+            if rloc16 not in self.nodes:
+                self._next_child_id[parent_rloc16] = child_id
+                return rloc16
+        raise ValueError("router child table full (sim limit)")
 
     def interrogate(self) -> dict:
         """Home-Assistant-network-map-shaped snapshot of the mesh."""
