@@ -14,6 +14,8 @@ class PhysiologyRenderer(BaseRenderer):
     def __init__(self):
         super().__init__()
         self._ecg_history = []
+        self._heart_phase = 0.0
+        self._breath_phase = 0.0
 
     def setup(self, ax):
         ax.set_xlim(-2, 2)
@@ -38,8 +40,8 @@ class PhysiologyRenderer(BaseRenderer):
             )
             ax.scatter([x], [0], [z], color=color, s=8, alpha=0.7)
 
-    def _draw_lungs(self, ax, rr, color):
-        expansion = 0.8 + 0.2 * math.sin(rr * 0.1)
+    def _draw_lungs(self, ax, phase, color):
+        expansion = 0.8 + 0.2 * math.sin(phase * 2 * math.pi)
         for side in [-1, 1]:
             cx = side * 0.8
             for i in range(10):
@@ -57,11 +59,13 @@ class PhysiologyRenderer(BaseRenderer):
         temp = state.get("temperature", 37.0)
 
         heart_color = "#ff0000" if hr > 100 else "#cc0000" if hr > 0 else "#666666"
-        phase = (hr / 60.0 * 0.01) % 1.0
-        self._draw_heart(ax, hr, phase, heart_color)
+        dt = 0.1  # ~10 FPS
+        self._heart_phase = (self._heart_phase + hr / 60.0 * dt) % 1.0
+        self._breath_phase = (self._breath_phase + rr / 60.0 * dt) % 1.0
+        self._draw_heart(ax, hr, self._heart_phase, heart_color)
 
         lung_color = "#3399ff" if spo2 > 90 else "#ff6600" if spo2 > 80 else "#ff0000"
-        self._draw_lungs(ax, rr, lung_color)
+        self._draw_lungs(ax, self._breath_phase, lung_color)
 
         vitals = [
             f"HR: {hr:.0f} bpm",
