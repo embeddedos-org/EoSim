@@ -508,8 +508,13 @@ class QemuLiveEngine:
 
                 self._bridge = TargetStateBridge(gdb_client=self._gdb)
 
-            result.success = True
-            result.stdout = f"QEMU live session started (GDB:{gdb_port} QMP:{qmp_port})"
+            # The session exists to be controlled. With neither connection there
+            # is nothing to control, so end QEMU instead of leaving it behind.
+            if self._qmp.connected or self._gdb.connected:
+                result.success = True
+                result.stdout = f"QEMU live session started (GDB:{gdb_port} QMP:{qmp_port})"
+            else:
+                self.stop()
         except Exception as e:
             result.stderr = str(e)
 

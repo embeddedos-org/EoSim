@@ -547,13 +547,15 @@ class TestQemuLiveEngine:
         assert (res.success, res.stderr) == (False, "QEMU exited immediately")
         live_env.qmp.connect_tcp.assert_not_called()
 
-    def test_protocol_failures_are_reported_but_session_starts(self, tmp_path, live_env):
+    def test_session_without_any_connection_is_a_failure(self, tmp_path, live_env):
+        """This asserted success is True, although nothing could be controlled (EoSim#346)."""
         live_env.qmp.connect_tcp.side_effect = ConnectionRefusedError("qmp down")
         live_env.gdb.connect.side_effect = ConnectionRefusedError("gdb down")
+        live_env.qmp.connected = live_env.gdb.connected = False
         res = QemuLiveEngine().run(
             make_platform(tmp_path, arch="arm64", qemu=QemuConfig(extra_args=[]))
         )
-        assert res.success is True
+        assert res.success is False
         assert "QMP connection failed: qmp down" in res.stderr
         assert "GDB connection failed: gdb down" in res.stderr
 
