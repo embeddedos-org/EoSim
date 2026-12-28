@@ -107,7 +107,7 @@ api:
 
 # ── Documentation ─────────────────────────────────────────────────────────────
 docs:
-	doxygen docs/Doxyfile
+	cd docs && doxygen Doxyfile
 
 serve-docs:
 	$(PYTHON) -m http.server 8000 --directory docs/site/
