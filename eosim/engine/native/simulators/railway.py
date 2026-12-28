@@ -84,6 +84,9 @@ class RailwaySimulator:
                 self.state["doors_open"] = False
             if self._scenario_step == 15:
                 self.state["signal_aspect"] = "green"
+                # Release a brake an earlier scenario left applied; it would
+                # outpull the 2 km/h per tick below and hold the train.
+                self.state["brake_pressure_pct"] = 0
             if self._scenario_step > 15:
                 self.state["speed_kmh"] = min(120, self.state["speed_kmh"] + 2)
         elif self.scenario == "emergency_brake":
