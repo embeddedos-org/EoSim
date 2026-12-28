@@ -59,6 +59,18 @@ async function loadMetrics() {
 }
 
 // ─── Language Selection ───────────────────────────────────────────────────────
+const LANG_NAMES = {
+  en: 'English', es: 'Español', zh: '中文', hi: 'हिन्दी', fr: 'Français',
+  ar: 'العربية', pt: 'Português', de: 'Deutsch', ja: '日本語', ko: '한국어',
+};
+
+// Mark a stored language as the selected one (the buttons carry its code in capitals).
+function showLang(code) {
+  document.getElementById('selectedLang').textContent = LANG_NAMES[code];
+  document.querySelectorAll('.lang-btn').forEach(btn =>
+    btn.classList.toggle('active', btn.textContent.trim().toLowerCase() === code));
+}
+
 function setLang(code, name) {
   currentLang = code;
   document.getElementById('selectedLang').textContent = name;
@@ -70,8 +82,9 @@ function setLang(code, name) {
 // ─── Init ─────────────────────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
   chrome.storage.local.get(['lang'], (result) => {
-    if (result.lang) {
+    if (result.lang in LANG_NAMES) {
       currentLang = result.lang;
+      showLang(currentLang);
     }
   });
   loadMetrics();
