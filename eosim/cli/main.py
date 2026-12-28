@@ -419,7 +419,10 @@ def _run_qemu(p, platform, headless, timeout, log_file, firmware=None, dry_run=F
     machine = p.get("qemu", {}).get("machine", "virt")
     cpu = p.get("qemu", {}).get("cpu", "")
     memory = p.get("runtime", {}).get("memory_mb", 512)
-    cmd = [qemu or qemu_bin, "-machine", machine, "-m", str(memory), "-nographic", "-no-reboot"]
+    cmd = [qemu or qemu_bin, "-machine", machine, "-m", str(memory)]
+    if headless:
+        cmd.append("-nographic")
+    cmd.append("-no-reboot")
     if cpu:
         cmd += ["-cpu", cpu]
     if firmware:
