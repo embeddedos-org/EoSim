@@ -52,6 +52,11 @@ class MemoryBus:
     def __init__(self):
         self.regions: list = []
         self.io_handlers: dict[int, Callable] = {}
+        # Last word written to each peripheral register. Registers are 32 bits
+        # wide, so a byte write is merged into this word. It is not merged into
+        # a read of the register: a read can have side effects (the UART pops
+        # its receive FIFO) or return something else (GPIO inputs).
+        self._io_written: dict[int, int] = {}
 
     def add_region(self, region: MemoryRegion):
         self.regions.append(region)
@@ -59,6 +64,7 @@ class MemoryBus:
 
     def add_io_handler(self, addr: int, handler: Callable):
         self.io_handlers[addr] = handler
+        self._io_written.pop(addr, None)
 
     def _find_region(self, addr: int) -> Optional[MemoryRegion]:
         for r in self.regions:
@@ -67,21 +73,28 @@ class MemoryBus:
         return None
 
     def read8(self, addr: int) -> int:
-        if addr in self.io_handlers:
-            return self.io_handlers[addr]("read8", addr, 0)
+        base = addr & ~3
+        if base in self.io_handlers:
+            word = self.io_handlers[base]("read32", base, 0)
+            return (word >> (8 * (addr & 3))) & 0xFF
         r = self._find_region(addr)
         return r.read8(addr) if r else 0
 
     def read32(self, addr: int) -> int:
         base = addr & ~3
         if base in self.io_handlers:
+            if addr != base:
+                return sum(self.read8(addr + i) << (8 * i) for i in range(4))
             return self.io_handlers[base]("read32", addr, 0)
         r = self._find_region(addr)
         return r.read32(addr) if r else 0
 
     def write8(self, addr: int, val: int):
-        if addr in self.io_handlers:
-            self.io_handlers[addr]("write8", addr, val)
+        base = addr & ~3
+        if base in self.io_handlers:
+            shift = 8 * (addr & 3)
+            word = self._io_written.get(base, 0) & ~(0xFF << shift)
+            self.write32(base, word | ((val & 0xFF) << shift))
             return
         r = self._find_region(addr)
         if r:
@@ -90,6 +103,11 @@ class MemoryBus:
     def write32(self, addr: int, val: int):
         base = addr & ~3
         if base in self.io_handlers:
+            if addr != base:
+                for i in range(4):
+                    self.write8(addr + i, val >> (8 * i))
+                return
+            self._io_written[base] = val & 0xFFFFFFFF
             self.io_handlers[base]("write32", addr, val)
             return
         r = self._find_region(addr)
