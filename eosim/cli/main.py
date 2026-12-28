@@ -316,7 +316,10 @@ def _run_renode(p, platform, headless, timeout, log_file, firmware=None):
         cmd.append("--hide-log")
     click.echo("Running: " + " ".join(cmd))
     try:
-        result = subprocess.run(cmd, timeout=timeout, capture_output=True, text=True)
+        # A guest may print any byte; strict decoding raised on it and lost the log.
+        result = subprocess.run(
+            cmd, timeout=timeout, capture_output=True, text=True, errors="replace"
+        )
         with open(log_file, "w", encoding="utf-8") as f:
             f.write(result.stdout)
             f.write(result.stderr)
@@ -452,7 +455,10 @@ def _run_qemu(p, platform, headless, timeout, log_file, firmware=None, dry_run=F
         sys.exit(2)
 
     try:
-        result = subprocess.run(cmd, timeout=timeout, capture_output=True, text=True)
+        # A guest may print any byte; strict decoding raised on it and lost the log.
+        result = subprocess.run(
+            cmd, timeout=timeout, capture_output=True, text=True, errors="replace"
+        )
     except subprocess.TimeoutExpired as exc:
         stdout, stderr = _partial_output(exc)
         with open(log_file, "w", encoding="utf-8") as f:
