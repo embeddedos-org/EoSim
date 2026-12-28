@@ -20,6 +20,11 @@ class GDBError(Exception):
 # ARM register layout (r0-r15 + cpsr)
 ARM_REG_NAMES = [f"r{i}" for i in range(16)] + ["cpsr"]
 ARM_REG_SIZE = 4  # bytes per register
+# A stub that was not asked for its target description may answer "g" with GDB's
+# original ARM layout, which has the obsolete FPA registers (f0-f7 of 12 bytes
+# and a 4-byte fps) between r15 and cpsr. QEMU did so before 8.2.
+ARM_FPA_SIZE = 8 * 12 + 4
+ARM_LEGACY_REPLY_SIZE = 16 * ARM_REG_SIZE + ARM_FPA_SIZE + ARM_REG_SIZE
 
 # AArch64 register layout (x0-x30 + sp + pc + cpsr)
 AARCH64_REG_NAMES = [f"x{i}" for i in range(31)] + ["sp", "pc", "cpsr"]
@@ -107,6 +112,9 @@ class GDBRemoteClient:
         resp = self._command("g")
         if not resp or resp.startswith("E"):
             raise GDBError(f"Register read failed: {resp}")
+        if self._reg_names is ARM_REG_NAMES and len(resp) == 2 * ARM_LEGACY_REPLY_SIZE:
+            core = 2 * 16 * ARM_REG_SIZE
+            resp = resp[:core] + resp[core + 2 * ARM_FPA_SIZE :]
         regs = {}
         offset = 0
         for name, size in zip(self._reg_names, self._reg_sizes):
