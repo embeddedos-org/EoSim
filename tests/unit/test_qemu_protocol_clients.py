@@ -512,10 +512,14 @@ class TestQMPEvents:
     def test_background_listener_dispatches_until_eof(self, qmp):
         got = threading.Event()
         qmp.on_event("SHUTDOWN", lambda e: got.set())
-        qmp._sock.feed(jline({"return": {}}), jline({"event": "SHUTDOWN"}))
+        # A real socket: the listener waits for input with select().
+        qmp._sock, server = socket.socketpair()
+        server.sendall(jline({"return": {}}) + jline({"event": "SHUTDOWN"}))
+        server.close()
         qmp.start_event_listener()
         thread = qmp._event_thread
         thread.join(timeout=5)
+        qmp._sock.close()
         assert got.is_set()
         assert not thread.is_alive()  # EOF ends the loop
 
