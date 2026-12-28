@@ -1,12 +1,10 @@
 # ============================================================================
-# EoSim — Docker Compose Production Stack
+# EoSim — Docker Compose
 # ============================================================================
 #
 # Usage:
-#   docker compose up -d                    # Start all services
-#   docker compose up api -d                # Start API server only
-#   docker compose run --rm cli list        # Run CLI command
-#   docker compose run --rm test            # Run tests
+#   docker compose up -d                    # Build the image, start the API server
+#   docker compose run --rm cli list        # Run any eosim command
 #   docker compose logs -f api              # Follow API logs
 #   docker compose down                     # Stop all services
 #
@@ -15,21 +13,20 @@
 services:
   # ── REST API Server ──────────────────────────────────────────────────
   api:
-    build:
-      context: .
-      target: api-server
+    build: .
+    image: eosim:latest
     container_name: eosim-api
+    command: ["api"]
     ports:
       - "8080:8080"
-    volumes:
-      - ./platforms:/opt/eosim/platforms:ro
-      - ./plugins:/opt/eosim/plugins:ro
-      - eosim-data:/opt/eosim/out
     environment:
       - EOSIM_LOG_LEVEL=INFO
-      - EOSIM_WORKERS=2
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/api/v1/platforms"]
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')"
       interval: 15s
       timeout: 5s
       retries: 3
@@ -45,58 +42,15 @@ services:
           memory: 256M
 
   # ── CLI Runner ───────────────────────────────────────────────────────
+  # The image's entrypoint is `eosim`; it includes the QEMU binaries.
   cli:
-    build:
-      context: .
-      target: production
-    volumes:
-      - ./platforms:/opt/eosim/platforms:ro
-      - eosim-data:/opt/eosim/out
-    entrypoint: ["tini", "--", "eosim"]
+    build: .
+    image: eosim:latest
     command: ["--help"]
+    volumes:
+      - eosim-data:/opt/eosim/out
     profiles:
       - cli
-
-  # ── CLI with QEMU ───────────────────────────────────────────────────
-  cli-qemu:
-    build:
-      context: .
-      target: production-qemu
-    volumes:
-      - ./platforms:/opt/eosim/platforms:ro
-      - eosim-data:/opt/eosim/out
-    entrypoint: ["tini", "--", "eosim"]
-    command: ["--help"]
-    profiles:
-      - cli
-
-  # ── Test Runner ──────────────────────────────────────────────────────
-  test:
-    build:
-      context: .
-      target: test
-    volumes:
-      - ./platforms:/opt/eosim/platforms:ro
-      - ./tests:/app/tests:ro
-    entrypoint: ["python", "-m", "pytest"]
-    command: ["tests/unit/", "-v", "--tb=short"]
-    profiles:
-      - test
-
-  # ── Development Environment ──────────────────────────────────────────
-  dev:
-    build:
-      context: .
-      target: development
-    volumes:
-      - .:/workspace
-    ports:
-      - "8080:8080"
-      - "8888:8888"
-    environment:
-      - EOSIM_DEV=1
-    profiles:
-      - dev
 
 volumes:
   eosim-data:
