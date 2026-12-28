@@ -92,7 +92,7 @@ Validate a platform configuration file.
 | `--all` | Validate all platform configurations |
 
 ```bash
-eosim validate platforms/stm32f4/platform.yml
+eosim validate eosim/platforms/stm32f4/platform.yml
 eosim validate --all
 ```
 

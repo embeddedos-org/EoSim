@@ -74,9 +74,9 @@ platform(nrf52): add Nordic nRF52840 platform config
 
 ## Adding a New Platform
 
-1. Create `platforms/<name>/platform.yml` (see [Platform Authoring Guide](docs/platform-authoring.md))
-2. Create `platforms/<name>/tests.yml` with validation checks
-3. Run `eosim validate platforms/<name>/platform.yml`
+1. Create `eosim/platforms/<name>/platform.yml` (see [Platform Authoring Guide](docs/platform-authoring.md))
+2. Create `eosim/platforms/<name>/tests.yml` with validation checks
+3. Run `eosim validate eosim/platforms/<name>/platform.yml`
 4. Add a row to the platform table in `README.md`
 5. Add tests in `tests/unit/` if the platform has special behavior
 
@@ -97,7 +97,7 @@ Key modules:
 - `eosim/cli/` — Click-based command-line interface
 - `eosim/gui/` — Tkinter dashboard with 3D renderers
 - `eosim/integrations/` — External tool bridges (X-Plane, Gazebo, OpenFOAM, OpenOCD)
-- `platforms/` — Platform YAML configurations (52+)
+- `eosim/platforms/` — Platform YAML configurations
 
 ## License
 

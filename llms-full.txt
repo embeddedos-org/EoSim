@@ -117,7 +117,7 @@ eosim run stm32f4
 ```
 
 EoSim will:
-1. Load `platforms/stm32f4/platform.yml`
+1. Load `eosim/platforms/stm32f4/platform.yml`
 2. Use the engine named by the platform's `engine:` field: `eosim` (native), `qemu` or `renode`. A Renode platform falls back to the native engine when Renode is not installed. A QEMU platform without QEMU stops with exit code 2; `--dry-run` prints the QEMU command instead of running it (QEMU platforms only)
 3. Initialize the virtual machine (CPU, memory, peripherals)
 4. Run the simulation
@@ -130,7 +130,7 @@ EoSim will:
 eosim test stm32f4
 ```
 
-This runs the test checks defined in `platforms/stm32f4/tests.yml` against the simulation output:
+This runs the test checks defined in `eosim/platforms/stm32f4/tests.yml` against the simulation output:
 - Serial output pattern matching
 - Exit code verification
 - Boot timeout enforcement
@@ -166,7 +166,7 @@ Every simulation produces a `SimResult` with:
 Check a single platform configuration:
 
 ```bash
-eosim validate platforms/stm32f4/platform.yml
+eosim validate eosim/platforms/stm32f4/platform.yml
 ```
 
 Validate all platforms at once:
@@ -381,7 +381,7 @@ platform.yml ──→ Platform.from_yaml() ──→ PlatformRegistry
 
 ## Extension Points
 
-- **New platforms:** Add a `platforms/<name>/platform.yml` file
+- **New platforms:** Add an `eosim/platforms/<name>/platform.yml` file
 - **New engines:** Subclass the engine interface in `engine/backend.py`
 - **New peripherals:** Add to `engine/native/peripherals/`
 - **New simulators:** Add to `engine/native/simulators/`
@@ -484,7 +484,7 @@ Validate a platform configuration file.
 | `--all` | Validate all platform configurations |
 
 ```bash
-eosim validate platforms/stm32f4/platform.yml
+eosim validate eosim/platforms/stm32f4/platform.yml
 eosim validate --all
 ```
 
@@ -937,10 +937,12 @@ This guide explains how to create new platform configurations for EoSim.
 
 ## Platform Directory Structure
 
-Each platform lives in its own directory under `platforms/`:
+Each platform lives in its own directory under `eosim/platforms/`, inside the
+package. Work in a clone installed with `pip install -e .`, so that the files you
+add are the ones EoSim reads:
 
 ```
-platforms/
+eosim/platforms/
 └── my-board/
     ├── platform.yml    # Platform configuration (required)
     └── tests.yml       # Test checks (optional)
@@ -1068,13 +1070,13 @@ checks:
 ### 1. Create the platform directory
 
 ```bash
-mkdir platforms/my-board
+mkdir eosim/platforms/my-board
 ```
 
 ### 2. Create platform.yml
 
 ```bash
-cat > platforms/my-board/platform.yml << 'EOF'
+cat > eosim/platforms/my-board/platform.yml << 'EOF'
 name: my-board
 display_name: My Custom Board
 arch: arm
@@ -1093,13 +1095,13 @@ EOF
 ### 3. Validate the configuration
 
 ```bash
-eosim validate platforms/my-board/platform.yml
+eosim validate eosim/platforms/my-board/platform.yml
 ```
 
 ### 4. Add test checks (optional)
 
 ```bash
-cat > platforms/my-board/tests.yml << 'EOF'
+cat > eosim/platforms/my-board/tests.yml << 'EOF'
 checks:
   - type: serial_contains
     value: "Ready"
@@ -1124,12 +1126,16 @@ eosim test my-board
 
 ## Using the Template
 
-A template platform directory is available at `platforms/templates/` that you can copy and customize:
+Two starting points are in `eosim/platforms/templates/`: `mcu-board.yml` and
+`arm64-board.yml`. Copy one to a directory of its own as `platform.yml`:
 
 ```bash
-cp -r platforms/templates/custom platforms/my-board
-# Edit platforms/my-board/platform.yml
+mkdir eosim/platforms/my-board
+cp eosim/platforms/templates/mcu-board.yml eosim/platforms/my-board/platform.yml
 ```
+
+Then change at least `name`, `display_name` and `engine` (the templates use
+`renode`, which needs a `.resc` script; use `eosim` for the native engine).
 
 ## Cluster Definitions
 
@@ -1786,7 +1792,7 @@ Create a new simulator file. See [Simulator Guide](simulator-guide.md).
 ### Step 4: Product Templates (`eosim/gui/product_templates.py`)
 Add at least one product template for the domain.
 
-### Step 5: Platform Definition (`platforms/`)
+### Step 5: Platform Definition (`eosim/platforms/`)
 Create a platform YAML for the domain.
 
 ### Step 6: GUI Renderer (`eosim/gui/renderers/`)

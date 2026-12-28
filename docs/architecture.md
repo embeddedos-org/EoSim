@@ -159,7 +159,7 @@ platform.yml ──→ Platform.from_yaml() ──→ PlatformRegistry
 
 ## Extension Points
 
-- **New platforms:** Add a `platforms/<name>/platform.yml` file
+- **New platforms:** Add an `eosim/platforms/<name>/platform.yml` file
 - **New engines:** Subclass the engine interface in `engine/backend.py`
 - **New peripherals:** Add to `engine/native/peripherals/`
 - **New simulators:** Add to `engine/native/simulators/`

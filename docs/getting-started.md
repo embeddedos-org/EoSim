@@ -89,7 +89,7 @@ eosim run stm32f4
 ```
 
 EoSim will:
-1. Load `platforms/stm32f4/platform.yml`
+1. Load `eosim/platforms/stm32f4/platform.yml`
 2. Use the engine named by the platform's `engine:` field: `eosim` (native), `qemu` or `renode`. A Renode platform falls back to the native engine when Renode is not installed. A QEMU platform without QEMU stops with exit code 2; `--dry-run` prints the QEMU command instead of running it (QEMU platforms only)
 3. Initialize the virtual machine (CPU, memory, peripherals)
 4. Run the simulation
@@ -102,7 +102,7 @@ EoSim will:
 eosim test stm32f4
 ```
 
-This runs the test checks defined in `platforms/stm32f4/tests.yml` against the simulation output:
+This runs the test checks defined in `eosim/platforms/stm32f4/tests.yml` against the simulation output:
 - Serial output pattern matching
 - Exit code verification
 - Boot timeout enforcement
@@ -138,7 +138,7 @@ Every simulation produces a `SimResult` with:
 Check a single platform configuration:
 
 ```bash
-eosim validate platforms/stm32f4/platform.yml
+eosim validate eosim/platforms/stm32f4/platform.yml
 ```
 
 Validate all platforms at once:

@@ -4,10 +4,12 @@ This guide explains how to create new platform configurations for EoSim.
 
 ## Platform Directory Structure
 
-Each platform lives in its own directory under `platforms/`:
+Each platform lives in its own directory under `eosim/platforms/`, inside the
+package. Work in a clone installed with `pip install -e .`, so that the files you
+add are the ones EoSim reads:
 
 ```
-platforms/
+eosim/platforms/
 └── my-board/
     ├── platform.yml    # Platform configuration (required)
     └── tests.yml       # Test checks (optional)
@@ -135,13 +137,13 @@ checks:
 ### 1. Create the platform directory
 
 ```bash
-mkdir platforms/my-board
+mkdir eosim/platforms/my-board
 ```
 
 ### 2. Create platform.yml
 
 ```bash
-cat > platforms/my-board/platform.yml << 'EOF'
+cat > eosim/platforms/my-board/platform.yml << 'EOF'
 name: my-board
 display_name: My Custom Board
 arch: arm
@@ -160,13 +162,13 @@ EOF
 ### 3. Validate the configuration
 
 ```bash
-eosim validate platforms/my-board/platform.yml
+eosim validate eosim/platforms/my-board/platform.yml
 ```
 
 ### 4. Add test checks (optional)
 
 ```bash
-cat > platforms/my-board/tests.yml << 'EOF'
+cat > eosim/platforms/my-board/tests.yml << 'EOF'
 checks:
   - type: serial_contains
     value: "Ready"
@@ -191,12 +193,16 @@ eosim test my-board
 
 ## Using the Template
 
-A template platform directory is available at `platforms/templates/` that you can copy and customize:
+Two starting points are in `eosim/platforms/templates/`: `mcu-board.yml` and
+`arm64-board.yml`. Copy one to a directory of its own as `platform.yml`:
 
 ```bash
-cp -r platforms/templates/custom platforms/my-board
-# Edit platforms/my-board/platform.yml
+mkdir eosim/platforms/my-board
+cp eosim/platforms/templates/mcu-board.yml eosim/platforms/my-board/platform.yml
 ```
+
+Then change at least `name`, `display_name` and `engine` (the templates use
+`renode`, which needs a `.resc` script; use `eosim` for the native engine).
 
 ## Cluster Definitions
 

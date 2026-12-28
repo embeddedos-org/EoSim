@@ -70,7 +70,7 @@ Create a new simulator file. See [Simulator Guide](simulator-guide.md).
 ### Step 4: Product Templates (`eosim/gui/product_templates.py`)
 Add at least one product template for the domain.
 
-### Step 5: Platform Definition (`platforms/`)
+### Step 5: Platform Definition (`eosim/platforms/`)
 Create a platform YAML for the domain.
 
 ### Step 6: GUI Renderer (`eosim/gui/renderers/`)
