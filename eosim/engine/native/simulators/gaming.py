@@ -89,6 +89,10 @@ class GamingSimulator:
             self.state["scenario"] = name
             cfg = self.SCENARIOS[name]
             entities = self.vm.peripherals.get("entities")
+            if entities:
+                # A scenario brings its own entities; those of the last one go.
+                entities.entities = []
+                entities.entity_count = 0
             if entities and name == "entity_battle":
                 for i in range(cfg.get("team_a", 5)):
                     entities.spawn_entity(i, random.uniform(-10, 0), random.uniform(-10, 10), 0)
