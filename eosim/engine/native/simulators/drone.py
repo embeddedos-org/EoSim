@@ -159,6 +159,15 @@ class DroneSimulator:
 
         if mode == "DISARMED":
             self.state["motor_rpm"] = [0, 0, 0, 0]
+            alt = self.state.get("altitude_m", 0)
+            if alt > 0:
+                # Motors off in the air: fall, by the vertical model below at
+                # zero throttle.
+                vz = self.state.get("vz_mps", 0) * 0.95 - 50 * 0.02 - 0.098
+                self.state["altitude_m"] = max(0, round(alt + vz * 0.1, 2))
+                self.state["vz_mps"] = vz if self.state["altitude_m"] > 0 else 0
+                if baro:
+                    baro.set_altitude(self.state["altitude_m"])
             self.state["soc_pct"] = round(bms.soc_percent if bms else 0, 1)
             return
 
