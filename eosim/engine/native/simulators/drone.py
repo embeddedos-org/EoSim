@@ -125,6 +125,26 @@ class DroneSimulator:
             elif name == "motor_failure":
                 self.state["motor_failure"] = self.SCENARIOS[name]["failed_motor"]
 
+            elif name == "low_battery_rtl":
+                trigger = self.SCENARIOS[name]["soc_trigger"]
+                bms = self.vm.peripherals.get("bms0")
+                if bms:
+                    bms.charging = False
+                    if bms.soc_percent > trigger + 0.05:
+                        bms.soc_percent = trigger + 0.05
+                    bms.voltage_mv = int(3000 + (bms.soc_percent / 100.0) * 1200) * bms.cell_count
+                    if bms.cell_count > 0:
+                        bms.cell_voltages = [bms.voltage_mv // bms.cell_count] * bms.cell_count
+                    bms.low_voltage_alarm = bms.soc_percent < 15
+                    self.state["soc_pct"] = round(bms.soc_percent, 1)
+                if self.state.get("flight_mode") == "DISARMED":
+                    self.set_flight_mode("ALT_HOLD")
+                    self._target_alt = max(self.state.get("altitude_m", 0), 10)
+                    esc = self.vm.peripherals.get("esc0")
+                    if esc:
+                        esc.armed = True
+                        esc.enabled = True
+
     def set_flight_mode(self, mode: str):
         if mode in self.FLIGHT_MODES:
             self.state["flight_mode"] = mode
@@ -166,6 +186,7 @@ class DroneSimulator:
             trigger = self.SCENARIOS["low_battery_rtl"]["soc_trigger"]
             if bms.soc_percent < trigger and mode != "RTL":
                 self.set_flight_mode("RTL")
+                mode = self.state["flight_mode"]
 
         base_throttle = 50
         roll_cmd = 0
