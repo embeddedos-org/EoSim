@@ -84,7 +84,11 @@ class QMPClient:
 
     def _send_json(self, obj):
         data = json.dumps(obj).encode("utf-8") + b"\r\n"
-        self._sock.sendall(data)
+        try:
+            self._sock.sendall(data)
+        except ConnectionError:
+            self._connected = False
+            raise
 
     def _recv_json(self) -> dict:
         while True:
@@ -93,8 +97,13 @@ class QMPClient:
                 line = line.strip()
                 if line:
                     return json.loads(line)
-            chunk = self._sock.recv(4096)
+            try:
+                chunk = self._sock.recv(4096)
+            except ConnectionError:
+                self._connected = False
+                raise
             if not chunk:
+                self._connected = False
                 raise QMPError("Connection closed")
             self._recv_buffer += chunk
 
