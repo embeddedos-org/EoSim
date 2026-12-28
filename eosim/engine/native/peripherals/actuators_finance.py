@@ -27,14 +27,23 @@ class TradeExecutor(ActuatorBase):
                 self.orders_filled += 1
                 qty = order.get("qty", 0)
                 price = order.get("price", 100.0) * (1 + random.gauss(0, 0.001))
-                if order.get("side") == "buy":
-                    self.position_qty += qty
-                else:
-                    self.position_qty -= qty
-                self.avg_fill_price = price
+                self._apply_fill(qty if order.get("side") == "buy" else -qty, price)
                 filled.append(order)
         for o in filled:
             self._pending_orders.remove(o)
+
+    def _apply_fill(self, signed_qty: int, price: float):
+        """Add a fill to the position; avg_fill_price is its average entry price."""
+        held = self.position_qty
+        self.position_qty += signed_qty
+        if held * signed_qty > 0:
+            cost = self.avg_fill_price * abs(held) + price * abs(signed_qty)
+            self.avg_fill_price = cost / abs(self.position_qty)
+        elif abs(signed_qty) > abs(held):
+            # Opened from flat, or turned from long to short: a new position.
+            self.avg_fill_price = price
+        # Otherwise the fill only closed some of the position, and what is left
+        # was still bought at the old average.
 
     def submit_order(self, side: str, qty: int, price: float):
         self._pending_orders.append({"side": side, "qty": qty, "price": price})
