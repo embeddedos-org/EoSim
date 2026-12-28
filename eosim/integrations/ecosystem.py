@@ -12,6 +12,7 @@ SKIP with the reason, never PASS -- an unrunnable suite and a green suite are
 different facts and the report keeps them apart.
 """
 
+import hashlib
 import os
 import re
 import shutil
@@ -308,12 +309,18 @@ def _build_dir_for(path: str) -> str:
     an untracked directory in every repo the runner touched, which shows up
     as a dirty working tree and, in a repo without a matching .gitignore, as
     something a developer might commit. EOSIM_BUILD_ROOT overrides it.
+
+    The name carries a hash of the full path: components of different repos
+    are often both called "firmware", and CMake refuses a build tree whose
+    cache belongs to another source directory.
     """
     root = os.environ.get("EOSIM_BUILD_ROOT")
     if not root:
         base = os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache")
         root = os.path.join(base, "eosim", "ecosystem")
-    build_dir = os.path.join(root, os.path.basename(os.path.abspath(path)))
+    source = os.path.abspath(path)
+    digest = hashlib.sha256(source.encode("utf-8", "surrogateescape")).hexdigest()[:8]
+    build_dir = os.path.join(root, "%s-%s" % (os.path.basename(source), digest))
     os.makedirs(build_dir, exist_ok=True)
     return build_dir
 
