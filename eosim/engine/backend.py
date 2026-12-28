@@ -77,6 +77,17 @@ class RenodeEngine:
         return result
 
 
+def _missing_boot_image(platform: Platform) -> str:
+    """Why the configured kernel or initrd cannot be booted, or ``""``."""
+    for kind in ("kernel", "initrd"):
+        name = getattr(platform.boot, kind)
+        if name:
+            path = os.path.join(platform.source_dir, name)
+            if not os.path.exists(path):
+                return f"{kind} not found: {path} (boot.{kind} of platform {platform.name})"
+    return ""
+
+
 class QemuEngine:
     """QEMU simulation engine."""
 
@@ -114,6 +125,12 @@ class QemuEngine:
                 result.artifacts.append(log_file)
             return result
 
+        # Without its image QEMU starts an empty machine, which runs until the
+        # timeout and used to count as a normal boot.
+        result.stderr = _missing_boot_image(platform)
+        if result.stderr:
+            return result
+
         cmd = [
             qemu,
             "-machine",
@@ -131,12 +148,10 @@ class QemuEngine:
             cmd += ["-cpu", platform.qemu.cpu]
         if platform.boot.kernel:
             kernel = os.path.join(platform.source_dir, platform.boot.kernel)
-            if os.path.exists(kernel):
-                cmd += ["-kernel", kernel]
+            cmd += ["-kernel", kernel]
         if platform.boot.initrd:
             initrd = os.path.join(platform.source_dir, platform.boot.initrd)
-            if os.path.exists(initrd):
-                cmd += ["-initrd", initrd]
+            cmd += ["-initrd", initrd]
         if platform.boot.append:
             cmd += ["-append", platform.boot.append]
         for arg in platform.qemu.extra_args or []:
@@ -439,6 +454,10 @@ class QemuLiveEngine:
             result.success = False
             return result
 
+        result.stderr = _missing_boot_image(platform)
+        if result.stderr:
+            return result
+
         gdb_port = platform.qemu.gdb_port or 1234
         qmp_port = platform.qemu.qmp_port or 4444
 
@@ -461,12 +480,10 @@ class QemuLiveEngine:
             cmd += ["-cpu", platform.qemu.cpu]
         if platform.boot.kernel:
             kernel = os.path.join(platform.source_dir, platform.boot.kernel)
-            if os.path.exists(kernel):
-                cmd += ["-kernel", kernel]
+            cmd += ["-kernel", kernel]
         if platform.boot.initrd:
             initrd = os.path.join(platform.source_dir, platform.boot.initrd)
-            if os.path.exists(initrd):
-                cmd += ["-initrd", initrd]
+            cmd += ["-initrd", initrd]
         if platform.boot.append:
             cmd += ["-append", platform.boot.append]
         for arg in platform.qemu.extra_args or []:
