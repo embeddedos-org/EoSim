@@ -17,6 +17,7 @@ from eosim.gui.widgets.cpu_panel import CPUPanel
 from eosim.gui.widgets.gpio_panel import GPIOPanel
 from eosim.gui.widgets.memory_view import MemoryView
 from eosim.gui.widgets.peripheral_panel import PeripheralPanel
+from eosim.gui.widgets.text import replace_text
 from eosim.gui.widgets.uart_terminal import UARTTerminal
 from eosim.gui.widgets.viewer_3d import Viewer3DPanel
 
@@ -523,10 +524,7 @@ class TkPeripheralPanel(ttk.LabelFrame):
         if not self._generic_text:
             return
         lines = [f"{k}: {v}" for k, v in sorted(state.items())]
-        self._generic_text.configure(state=tk.NORMAL)
-        self._generic_text.delete("1.0", tk.END)
-        self._generic_text.insert("1.0", "\n".join(lines))
-        self._generic_text.configure(state=tk.DISABLED)
+        replace_text(self._generic_text, "\n".join(lines))
 
     def reset(self):
         self._periph_panel = PeripheralPanel()
@@ -950,10 +948,7 @@ class TkSimulatorApp(ttk.Frame):
             if isinstance(v, list) and len(v) > 8:
                 v = v[:8]
             lines.append(f"{k}: {v}")
-        self._state_text.configure(state=tk.NORMAL)
-        self._state_text.delete("1.0", tk.END)
-        self._state_text.insert("1.0", "\n".join(lines))
-        self._state_text.configure(state=tk.DISABLED)
+        replace_text(self._state_text, "\n".join(lines))
 
     def _update_status_bar(self):
         if self._running and not self._paused:
