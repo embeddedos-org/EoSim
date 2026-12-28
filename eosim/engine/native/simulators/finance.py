@@ -54,6 +54,8 @@ class FinanceSimulator:
         self.state = {}
         self.scenario = ""
         self._scenario_step = 0
+        # Set by a flash crash until the price is back: (price, drift) before it.
+        self._before_crash = None
 
     def setup(self):
         from eosim.engine.native.peripherals.actuators_finance import RiskEngine, TradeExecutor
@@ -82,6 +84,7 @@ class FinanceSimulator:
 
     def load_scenario(self, name: str):
         if name in self.SCENARIOS:
+            self._end_recovery()
             self.scenario = name
             self._scenario_step = 0
             self.state["scenario"] = name
@@ -91,6 +94,12 @@ class FinanceSimulator:
                 market.volatility = cfg["volatility"]
             if market and "drift" in cfg:
                 market._drift = cfg["drift"]
+
+    def _end_recovery(self):
+        market = self.vm.peripherals.get("market")
+        if market and self._before_crash:
+            market._drift = self._before_crash[1]
+        self._before_crash = None
 
     def tick(self):
         self.tick_count += 1
@@ -140,10 +149,14 @@ class FinanceSimulator:
         if self.scenario == "flash_crash":
             crash_tick = cfg.get("crash_tick", 100)
             if self._scenario_step == crash_tick and market:
+                self._before_crash = (market.price, market._drift)
                 crash_pct = cfg.get("crash_pct", -0.15)
                 market.price *= 1 + crash_pct
-            elif self._scenario_step > crash_tick + 50 and market:
-                market._drift = 0.002
+            elif self._scenario_step > crash_tick + 50 and market and self._before_crash:
+                if market.price < self._before_crash[0]:
+                    market._drift = 0.002
+                else:
+                    self._end_recovery()
 
         elif self.scenario == "earnings_report":
             event_tick = cfg.get("event_tick", 50)
@@ -164,6 +177,7 @@ class FinanceSimulator:
 
     def reset(self):
         self.tick_count = 0
+        self._before_crash = None
         self.state = {}
         self.scenario = ""
         self._scenario_step = 0
