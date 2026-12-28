@@ -1,6 +1,6 @@
 name: ubiquiti-edgerouter
 display_name: Ubiquiti EdgeRouter
-arch: mipsel
+arch: mips
 engine: eosim
 class: router
 vendor: Ubiquiti
