@@ -256,6 +256,10 @@ def sim_build(source: str | None = None, dry_run: bool = True) -> dict[str, Any]
         }
     if not os.path.isdir(src):
         return {"ok": False, "error": f"source is not a directory: {src!r}"}
+    # The test find_eos_source() applies. Without it the build creates
+    # eosim-build/ in the caller's directory before cmake refuses it.
+    if not os.path.isfile(os.path.join(src, "CMakeLists.txt")):
+        return {"ok": False, "error": f"not an EoS source tree (no CMakeLists.txt): {src!r}"}
 
     plan: dict[str, Any] = {
         "ok": True,
