@@ -10,6 +10,9 @@ from dataclasses import dataclass
 
 from eosim.core.platform import Platform
 
+# Most guest RAM the native engine allocates, whatever memory_mb asks for.
+NATIVE_MAX_RAM_MB = 64
+
 
 @dataclass
 class SimResult:
@@ -185,9 +188,11 @@ class EoSimEngine:
 
         result = SimResult(engine="eosim", platform=platform.name)
 
-        vm = VirtualMachine(
-            name=platform.name, arch=platform.arch, ram_mb=platform.runtime.memory_mb
-        )
+        # Guest RAM is a bytearray in this process, so a platform's full
+        # memory_mb (64 GB for huawei-kunpeng) would be allocated and zeroed
+        # before the first instruction. Same cap as `eosim run`.
+        ram_mb = min(platform.runtime.memory_mb, NATIVE_MAX_RAM_MB)
+        vm = VirtualMachine(name=platform.name, arch=platform.arch, ram_mb=ram_mb)
 
         if platform.boot.firmware:
             fw = os.path.join(platform.source_dir, platform.boot.firmware)
