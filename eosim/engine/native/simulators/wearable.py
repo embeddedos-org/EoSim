@@ -38,7 +38,9 @@ class WearableSimulator:
 
         self.vm.add_peripheral("imu0", IMUSensor("imu0", 0x40100200))
         self.vm.add_peripheral("spo2_0", PulseOximeter("spo2_0", 0x40100900))
-        self.vm.add_peripheral("temp0", TemperatureSensor("temp0", 0x40100000, 20, 42))
+        skin = TemperatureSensor("temp0", 0x40100000, 20, 42)
+        skin.set_value(33.5)  # the state's skin_temp; the sensor's own default is room air
+        self.vm.add_peripheral("temp0", skin)
         self.vm.add_peripheral("display0", DisplayDriver("display0", 0x40200600, 240, 240))
         self.vm.add_peripheral("haptic0", HapticDriver("haptic0", 0x40200700))
         self.vm.add_peripheral("ble0", BLEModule("ble0", 0x40400100))
