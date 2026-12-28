@@ -132,7 +132,15 @@ class EoSimAPIServer:
         register_routes(self.app, self)
 
     def run(self) -> None:
-        """Start the uvicorn server."""
+        """Start the uvicorn server.
+
+        With ``workers`` > 1 every worker is a process that imports the app
+        itself, so simulations added to this object would not exist there.
+        """
+        if self.workers > 1 and self._simulations:
+            raise ValueError(
+                "simulations added with add_simulation() exist in this process only; use workers=1"
+            )
         if self.app is None:
             self.create_app()
         try:
@@ -142,7 +150,8 @@ class EoSimAPIServer:
                 "uvicorn not installed. Install with: pip install 'eosim[api]'"
             ) from exc
         uvicorn.run(
-            self.app,
+            # uvicorn exits at once if several workers are given an app object.
+            self.app if self.workers == 1 else "eosim.api.server:app",
             host=self.host,
             port=self.port,
             workers=self.workers,
@@ -186,5 +195,6 @@ if __name__ == "__main__":
     _server = EoSimAPIServer(
         host=os.environ.get("EOSIM_HOST", "0.0.0.0"),
         port=int(os.environ.get("EOSIM_PORT", "8080")),
+        workers=int(os.environ.get("EOSIM_WORKERS", "1")),
     )
     _server.run()

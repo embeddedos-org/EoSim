@@ -24,6 +24,10 @@ Or via CLI:
 python -m eosim.api.server
 ```
 
+`EOSIM_HOST`, `EOSIM_PORT` and `EOSIM_WORKERS` (default 1) configure this command.
+Each worker is a separate process, so a server that holds simulations added with
+`add_simulation()` must run with one worker; `run()` refuses more.
+
 ## API Endpoints
 
 ### Platforms
