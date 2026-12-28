@@ -447,7 +447,7 @@ class TestSimulate:
     def test_qemu_missing_stops_before_nested_install(self, platforms, invoke, monkeypatch):
         tool_paths(monkeypatch, {})
         res = invoke("simulate", "--platform", "qemu-board", "--nested-install")
-        assert "EoSim: simulating qemu-board (arm64) via qemu" in res.output
+        assert "EoSim: launching qemu-board (arm64) via qemu" in res.output
         assert "QEMU NOT INSTALLED for arm64" in res.output
         assert "Nested install" not in res.output
         assert (platforms.parent / "out" / "logs" / "qemu-board.log").exists()
