@@ -5,6 +5,7 @@
 import os
 import shutil
 import subprocess
+import tempfile
 import time
 from dataclasses import dataclass
 
@@ -430,7 +431,11 @@ class QemuLiveEngine:
         self._bridge = None
 
     def run(self, platform: Platform, timeout: int = 60, log_file: str = "") -> SimResult:
-        """Launch QEMU with QMP + GDB enabled."""
+        """Launch QEMU with QMP + GDB enabled.
+
+        The guest console goes to ``log_file`` for as long as the session runs,
+        and is discarded without one.
+        """
         result = SimResult(engine="qemu-live", platform=platform.name)
         binary = QemuEngine.ARCH_MAP.get(platform.arch, "qemu-system-" + platform.arch)
         qemu = shutil.which(binary)
@@ -475,14 +480,30 @@ class QemuLiveEngine:
         import time as _time
 
         start = _time.time()
+        # Files, not pipes: nothing reads the session's output while it runs, so
+        # a pipe filled up after ~64 KiB and QEMU blocked in write().
+        console = subprocess.DEVNULL
+        errors = tempfile.TemporaryFile()
         try:
-            self._process = subprocess.Popen(
-                cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
-            )
+            if log_file:
+                os.makedirs(os.path.dirname(log_file) or ".", exist_ok=True)
+                console = open(log_file, "wb")
+                console.write(
+                    f"=== EoSim QEMU Live Log ===\nPlatform: {platform.name}\n"
+                    f"Arch: {platform.arch}\nEngine: {binary}\n\n".encode()
+                )
+                console.flush()
+                result.log_file = log_file
+                result.artifacts.append(log_file)
+            self._process = subprocess.Popen(cmd, stdout=console, stderr=errors)
             _time.sleep(1.0)
 
-            if self._process.poll() is not None:
-                result.stderr = "QEMU exited immediately"
+            exit_code = self._process.poll()
+            if exit_code is not None:
+                errors.seek(0)
+                reason = errors.read().decode("utf-8", errors="replace").strip()
+                result.exit_code = exit_code
+                result.stderr = "QEMU exited immediately" + (": " + reason if reason else "")
                 return result
 
             try:
@@ -512,6 +533,11 @@ class QemuLiveEngine:
             result.stdout = f"QEMU live session started (GDB:{gdb_port} QMP:{qmp_port})"
         except Exception as e:
             result.stderr = str(e)
+        finally:
+            # QEMU keeps its own handles.
+            errors.close()
+            if console is not subprocess.DEVNULL:
+                console.close()
 
         result.duration_s = _time.time() - start
         return result
