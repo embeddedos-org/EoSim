@@ -70,10 +70,20 @@ def parse_elf(path: str) -> ELFInfo:
 
 
 def parse_elf_bytes(data: bytes) -> ELFInfo:
-    """Parse ELF from bytes."""
+    """Parse ELF from bytes.
+
+    Raises ValueError if the data is not an ELF file or ends before the
+    headers, a segment or the symbol table do.
+    """
     if data[:4] != ELF_MAGIC:
         raise ValueError("Not an ELF file")
+    try:
+        return _parse(data)
+    except (struct.error, IndexError) as e:
+        raise ValueError(f"Truncated or corrupt ELF file: {e}") from e
 
+
+def _parse(data: bytes) -> ELFInfo:
     info = ELFInfo()
     ei_class = data[4]
     ei_data = data[5]
@@ -133,6 +143,11 @@ def parse_elf_bytes(data: bytes) -> ELFInfo:
                 memsz=ph[6],
                 flags=ph[1],
                 data=data[ph[2] : ph[2] + ph[5]],
+            )
+        if len(seg.data) != seg.filesz:
+            raise ValueError(
+                f"Truncated or corrupt ELF file: segment {i} needs {seg.filesz} bytes "
+                f"at offset {seg.offset:#x}, the file has {len(seg.data)}"
             )
         info.segments.append(seg)
 
