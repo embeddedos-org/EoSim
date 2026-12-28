@@ -68,6 +68,6 @@ def test_unnamed_conditions_and_no_scenario_unchanged(seed):
     sim = _run("clear_sky", seed)
     assert sim.state["wind_speed_mps"] == pytest.approx(5.0, abs=10.0)
     # cold_front names only rates; nothing is set when it loads.
-    sim = _run("cold_front", seed)
+    sim = _run("cold_front", seed, ticks=0)
     assert sim.state["pressure_hpa"] == pytest.approx(1013.25, abs=1.0)
     assert sim.state["temperature_c"] == pytest.approx(20.0, abs=1.0)
