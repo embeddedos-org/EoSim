@@ -63,6 +63,12 @@ class IndustrialSimulator:
     def load_scenario(self, name: str):
         if name not in self.SCENARIOS:
             return
+        if self.scenario == "batch_mixing":
+            valve = self.vm.peripherals.get("valve0")
+            if valve:
+                valve.positions[0] = 0.0
+        self.state["pid_output"] = 0
+        self.state["batch_complete"] = False
         self.scenario = name
         self._scenario_step = 0
         self.state["scenario"] = name
