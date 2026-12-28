@@ -24,6 +24,9 @@ io.modelcontextprotocol/clientCapabilities, else -32602 (gap G2, EoSim
 #66); every result carries _meta with io.modelcontextprotocol/serverInfo
 (gap G4, EoSim #66). Notifications (no id) get no reply and are not
 _meta-checked.
+
+A request for a protocol version other than 2026-07-28 is answered with
+UnsupportedProtocolVersionError.
 """
 
 from __future__ import annotations
@@ -37,6 +40,9 @@ from eosim.mcp.tools import call_tool, list_tools
 PROTOCOL_VERSION = "2026-07-28"
 SERVER_NAME = "eosim-mcp"
 SERVER_VERSION = "0.1.0"
+
+#: JSON-RPC code of the 2026-07-28 schema's UnsupportedProtocolVersionError.
+UNSUPPORTED_PROTOCOL_VERSION = -32022
 
 META_PROTOCOL_VERSION_KEY = "io.modelcontextprotocol/protocolVersion"
 META_CLIENT_CAPABILITIES_KEY = "io.modelcontextprotocol/clientCapabilities"
@@ -124,6 +130,12 @@ def handle_message(msg: dict[str, Any]) -> dict[str, Any] | None:
             "request _meta must carry io.modelcontextprotocol/protocolVersion "
             "and io.modelcontextprotocol/clientCapabilities",
         )
+
+    requested = meta[META_PROTOCOL_VERSION_KEY]
+    if requested != PROTOCOL_VERSION:
+        reply = _error(msg_id, UNSUPPORTED_PROTOCOL_VERSION, "Unsupported protocol version")
+        reply["error"]["data"] = {"supported": [PROTOCOL_VERSION], "requested": requested}
+        return reply
 
     if method == "initialize":
         # Gap G3 (EoSim #66), modern-only decision: spec 2026-07-28
