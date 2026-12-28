@@ -35,7 +35,7 @@ docker run -d \
   --name eosim-api \
   -p 8080:8080 \
   eosim:latest \
-  python -m eosim.api.server
+  api
 ```
 
 ### Docker Compose
