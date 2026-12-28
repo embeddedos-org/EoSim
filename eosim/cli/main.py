@@ -310,7 +310,13 @@ def _run_renode(p, platform, headless, timeout, log_file, firmware=None):
         click.echo("Falling back to EoSim native engine...")
         _run_eosim(p, platform, headless, timeout, log_file, firmware)
         return
-    resc = PLATFORMS_DIR / platform / p.get("resc", "sim.resc")
+    # The platform's own directory, which need not be named after it (the
+    # platform "arm64-linux" lives in arm64/).
+    cfg_path, _ = _find_platform(platform)
+    resc = cfg_path.parent / p.get("resc", "sim.resc")
+    if not resc.is_file():
+        click.echo(f"Renode script not found: {resc} — nothing was executed.", err=True)
+        sys.exit(2)
     cmd = [renode, "--disable-xwt", "--plain", str(resc)]
     if headless:
         cmd.append("--hide-log")
