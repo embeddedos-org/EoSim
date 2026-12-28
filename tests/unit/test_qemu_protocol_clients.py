@@ -589,7 +589,7 @@ class TestTargetStateBridge:
         bridge.update_cpu_state()
         assert state.regs[:31] == [i * 2 for i in range(31)]
         assert (state.pc, state.sp, state.cpsr) == (0x40080000, 0x7FF0, 0x3C5)
-        assert state.lr == 0
+        assert state.lr == 60  # x30 is the link register
 
     def test_partial_register_set_keeps_previous_values(self):
         bridge = TargetStateBridge(fake_gdb("arm", {"r0": 5}))
