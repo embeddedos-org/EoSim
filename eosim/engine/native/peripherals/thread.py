@@ -361,7 +361,14 @@ class MatterCommissioning:
             self.last_error = "PASE failed: passcode mismatch (simulated)"
             self._fail()
             return self.status()
-        node = self.border_router.join_node(self.label, self.device_type)
+        try:
+            node = self.border_router.join_node(self.label, self.device_type)
+        except ValueError as exc:
+            # The mesh cannot take the device: end the window like a wrong
+            # passcode does, or it stays in pase_in_progress until it expires.
+            self.last_error = f"join failed: {exc}"
+            self._fail()
+            return self.status()
         self.commissioned_node = node
         self.ble.connect_peer()
         self.border_router.forward_packet()
