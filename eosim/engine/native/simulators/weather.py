@@ -25,6 +25,7 @@ class WeatherSimulator:
         "cold_front": {
             "pressure_drop_rate": 0.5,
             "temp_drop_rate": 0.1,
+            "duration_ticks": 40,
             "description": "Approaching cold front passage",
         },
         "hurricane": {
@@ -108,6 +109,12 @@ class WeatherSimulator:
         station = self.vm.peripherals.get("station")
         anemometer = self.vm.peripherals.get("anemometer")
         radar = self.vm.peripherals.get("radar")
+        if station and self.scenario == "cold_front":
+            cfg = self.SCENARIOS["cold_front"]
+            # The rates are per tick, for as long as the front takes to pass.
+            if self._scenario_step < cfg["duration_ticks"]:
+                station.pressure_hpa -= cfg["pressure_drop_rate"]
+                station.temperature_c -= cfg["temp_drop_rate"]
         if station:
             self.state["temperature_c"] = round(station.temperature_c, 1)
             self.state["humidity_pct"] = round(station.humidity_pct, 1)
