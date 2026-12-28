@@ -53,22 +53,24 @@ final class EoSimAPIClient {
         try await get("/api/v1/simulations")
     }
 
-    func createSimulation(name: String, type: String, config: [String: Any] = [:]) async throws -> SimulationResponse {
-        let body: [String: Any] = ["name": name, "type": type, "config": config]
-        return try await post("/api/v1/simulations", body: body)
+    /// Advance the named simulation by one tick.
+    func tickSimulation(name: String) async throws -> SimulationActionResponse {
+        try await post("/api/v1/simulations/\(Self.pathSegment(name))/tick", body: [:])
     }
 
-    func startSimulation(id: String) async throws -> SimulationResponse {
-        try await post("/api/v1/simulations/\(id)/start", body: [:])
+    func resetSimulation(name: String) async throws -> SimulationActionResponse {
+        try await post("/api/v1/simulations/\(Self.pathSegment(name))/reset", body: [:])
     }
 
-    func stopSimulation(id: String) async throws -> SimulationResponse {
-        try await post("/api/v1/simulations/\(id)/stop", body: [:])
+    /// Percent-encode a simulation name for use as one path component.
+    private static func pathSegment(_ name: String) -> String {
+        let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-._~"))
+        return name.addingPercentEncoding(withAllowedCharacters: allowed) ?? name
     }
 
-    // MARK: - Modules
-    func listModules() async throws -> ModulesResponse {
-        try await get("/api/v1/modules")
+    // MARK: - Domains
+    func listDomains() async throws -> DomainsResponse {
+        try await get("/api/v1/domains")
     }
 
     // MARK: - Location-aware region selection
@@ -111,31 +113,20 @@ struct PlatformsResponse: Decodable {
     let platforms: [String]
 }
 
+/// The active simulations, by name.
 struct SimulationsResponse: Decodable {
-    let simulations: [SimulationInfo]
-}
-
-struct SimulationResponse: Decodable {
-    let simulation: SimulationInfo
-}
-
-struct SimulationInfo: Decodable, Identifiable {
-    let id: String
-    let name: String
-    let type: String
-    let status: String
-    let createdAt: String?
-}
-
-struct ModulesResponse: Decodable {
-    let modules: [ModuleInfo]
+    let simulations: [String]
     let count: Int
 }
 
-struct ModuleInfo: Decodable, Identifiable {
-    var id: String { type }
-    let type: String
+/// The answer to a tick or a reset.
+struct SimulationActionResponse: Decodable {
     let name: String
-    let description: String
-    let version: String
+    let tick: Int
+    let status: String
+}
+
+struct DomainsResponse: Decodable {
+    let domains: [String]
+    let count: Int
 }
