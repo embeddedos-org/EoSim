@@ -3,6 +3,7 @@
 """Simulation engine backends — Renode, QEMU, EoSim native, X-Plane, Gazebo, OpenFOAM."""
 
 import os
+import shlex
 import shutil
 import subprocess
 import time
@@ -77,6 +78,19 @@ class RenodeEngine:
         return result
 
 
+def _qemu_extra_args(extra_args) -> list[str]:
+    """``qemu.extra_args`` as argv elements.
+
+    A platform.yml may give a list (one element per argument) or a string,
+    which is split as a shell would. Iterating the string passed QEMU one
+    character per argument.
+    """
+    if isinstance(extra_args, str):
+        return shlex.split(extra_args)
+    # YAML reads the 2 in [-smp, 2] as an int, which subprocess rejects.
+    return [str(arg) for arg in extra_args or []]
+
+
 class QemuEngine:
     """QEMU simulation engine."""
 
@@ -139,8 +153,7 @@ class QemuEngine:
                 cmd += ["-initrd", initrd]
         if platform.boot.append:
             cmd += ["-append", platform.boot.append]
-        for arg in platform.qemu.extra_args or []:
-            cmd.append(arg)
+        cmd += _qemu_extra_args(platform.qemu.extra_args)
 
         start = time.time()
         try:
@@ -469,8 +482,7 @@ class QemuLiveEngine:
                 cmd += ["-initrd", initrd]
         if platform.boot.append:
             cmd += ["-append", platform.boot.append]
-        for arg in platform.qemu.extra_args or []:
-            cmd.append(arg)
+        cmd += _qemu_extra_args(platform.qemu.extra_args)
 
         import time as _time
 

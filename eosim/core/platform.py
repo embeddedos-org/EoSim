@@ -3,7 +3,7 @@
 
 import os
 from dataclasses import dataclass, field
-from typing import Optional
+from typing import Optional, Union
 
 import yaml
 
@@ -20,7 +20,7 @@ class RuntimeConfig:
 class QemuConfig:
     machine: str = "virt"
     cpu: Optional[str] = None
-    extra_args: Optional[str] = None
+    extra_args: Union[str, list, None] = None  # one command-line string, or a list of arguments
     gdb_port: Optional[int] = None
     qmp_port: Optional[int] = None
     start_paused: bool = False
