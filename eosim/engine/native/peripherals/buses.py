@@ -223,6 +223,8 @@ class ARINC429(BusBase):
 
     def send_word(self, label: int, sdi: int, data: int, ssm: int):
         word = (label & 0xFF) | ((sdi & 0x3) << 8) | ((data & 0x7FFFF) << 10) | ((ssm & 0x3) << 29)
+        if bin(word).count("1") % 2 == 0:
+            word |= 1 << 31  # ARINC 429 bit 32: odd parity over the whole word
         self.tx_labels.append(word)
         self.tx_count += 1
 
