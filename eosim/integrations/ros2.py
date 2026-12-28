@@ -94,6 +94,9 @@ def _fill_msg(msg, data):
         current = getattr(msg, key)
         if isinstance(value, dict) and not isinstance(current, (str, bytes)):
             _fill_msg(current, value)
+        elif isinstance(current, float) and type(value) is int:
+            # Generated setters reject an int for a float field.
+            setattr(msg, key, float(value))
         else:
             setattr(msg, key, value)
     return msg
