@@ -19,6 +19,8 @@ class OilGasSimulator:
         "emergency_shutdown": {"description": "Emergency shutdown (ESD) activation"},
     }
 
+    KPA_PER_PSI = 6.894757
+
     def __init__(self, vm):
         self.vm = vm
         self.tick_count = 0
@@ -34,7 +36,7 @@ class OilGasSimulator:
         from eosim.engine.native.peripherals.composites import WatchdogTimer
         from eosim.engine.native.peripherals.sensors import PressureSensor, TemperatureSensor
 
-        self.vm.add_peripheral("pressure0", PressureSensor("pressure0", 0x40100100))
+        self.vm.add_peripheral("pressure0", PressureSensor("pressure0", 0x40100100, 21000))
         self.vm.add_peripheral("temp0", TemperatureSensor("temp0", 0x40100010))
         self.vm.add_peripheral("wdt0", WatchdogTimer("wdt0", 0x40500200))
         self.state = {
@@ -96,6 +98,12 @@ class OilGasSimulator:
         self.state["gas_detection_ppm"] = max(
             0, self.state["gas_detection_ppm"] + random.gauss(0, 0.5)
         )
+        pressure = self.vm.peripherals.get("pressure0")
+        if pressure:
+            pressure.set_value(self.state["pressure_psi"] * self.KPA_PER_PSI)
+        temp = self.vm.peripherals.get("temp0")
+        if temp:
+            temp.set_value(self.state["temperature_c"])
 
     def _apply_scenario(self):
         if self._esd_latched:
