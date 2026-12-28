@@ -876,20 +876,23 @@ def eos_test_suite(source):
     """Run eApps Python tests."""
     from eosim.integrations.eos_runner import run_eosuite_tests
 
-    candidates = [
-        source,
-        os.path.join(os.getcwd(), "..", "eApps"),
-        os.path.expanduser("~/EoS/eApps"),
-        "C:/Users/spatchava/EoS/eApps",
-        "/mnt/c/Users/spatchava/EoS/eApps",
-    ]
+    if source:
+        # An explicit tree is used or refused, never swapped for another one:
+        # the run would report a pass for code the caller did not name.
+        candidates = [source]
+    else:
+        candidates = [
+            os.path.join(os.getcwd(), "..", "eApps"),
+            os.path.expanduser("~/EoS/eApps"),
+        ]
     src = None
     for c in candidates:
         if c and os.path.isdir(c) and os.path.exists(os.path.join(c, "tests")):
             src = c
             break
     if not src:
-        click.echo("eApps source not found", err=True)
+        where = f": {source} (no tests/ directory there)" if source else ""
+        click.echo("eApps source not found" + where, err=True)
         sys.exit(1)
     click.echo("EoSim: Testing eApps from: " + src)
     suite = run_eosuite_tests(src)
