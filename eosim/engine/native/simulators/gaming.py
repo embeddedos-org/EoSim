@@ -113,7 +113,9 @@ class GamingSimulator:
         entities = self.vm.peripherals.get("entities")
         game_ctrl = self.vm.peripherals.get("game_ctrl")
 
+        new_collisions = 0
         if physics:
+            new_collisions = physics.collision_count - self.state.get("collision_count", 0)
             self.state["player_pos"] = [round(p, 3) for p in physics.position]
             self.state["player_vel"] = [round(v, 3) for v in physics.velocity]
             self.state["collision_count"] = physics.collision_count
@@ -130,7 +132,7 @@ class GamingSimulator:
         if game_ctrl:
             self.state["time_scale"] = game_ctrl.time_scale
 
-        load = self.state.get("entity_count", 0) * 0.3 + self.state.get("collision_count", 0) * 0.1
+        load = self.state.get("entity_count", 0) * 0.3 + new_collisions * 0.1
         self.state["fps"] = max(10, int(60 - load + random.gauss(0, 2)))
 
         self._scenario_step += 1
