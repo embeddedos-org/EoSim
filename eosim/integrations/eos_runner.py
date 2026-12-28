@@ -211,6 +211,18 @@ def run_eos_tests(source_dir: str, build_dir: str = None) -> EosTestSuite:
         else:
             suite.failed += 1
 
+    if len(suite.results) == 1:  # only the build step: no test ran
+        suite.results.append(
+            EosTestResult(
+                name="tests",
+                passed=False,
+                output=f"no test_* executables found in {build_dir}",
+                return_code=-1,
+            )
+        )
+        suite.total += 1
+        suite.failed += 1
+
     suite.duration_s = time.time() - start
     return suite
 
