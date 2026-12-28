@@ -100,6 +100,25 @@ class GDBRemoteClient:
         self._send_packet(cmd)
         return self._recv_packet()
 
+    def _recv_stop_reply(self) -> str:
+        """Return the next packet that is not console output.
+
+        While the target runs, a stub may send any number of ``O<hex>`` packets
+        (text the target printed; OpenOCD also sends an empty ``O`` as a
+        keep-alive) before the stop reply. Returning one of them as the stop
+        reason would also leave the real reply to answer the next command.
+        """
+        while True:
+            resp = self._recv_packet()
+            if not resp.startswith("O") or resp == "OK":
+                return resp
+            try:
+                text = bytes.fromhex(resp[1:]).decode("utf-8", errors="replace")
+            except ValueError:
+                text = resp[1:]
+            if text:
+                logger.info("Target console output: %s", text)
+
     # --- Register access ---
 
     def read_all_registers(self) -> dict[str, int]:
@@ -180,14 +199,16 @@ class GDBRemoteClient:
 
     def step(self) -> str:
         """Single-step one instruction. Returns stop reason."""
-        resp = self._command("s")
+        self._send_packet("s")
+        resp = self._recv_stop_reply()
         if resp.startswith("E"):
             raise GDBError(f"Step failed: {resp}")
         return resp
 
     def continue_execution(self) -> str:
         """Continue execution. Blocks until target stops."""
-        resp = self._command("c")
+        self._send_packet("c")
+        resp = self._recv_stop_reply()
         if resp.startswith("E"):
             raise GDBError(f"Continue failed: {resp}")
         return resp
@@ -195,7 +216,7 @@ class GDBRemoteClient:
     def halt(self) -> str:
         """Interrupt a running target."""
         self._sock.sendall(b"\x03")
-        return self._recv_packet()
+        return self._recv_stop_reply()
 
     # --- Target info ---
 
