@@ -28,9 +28,9 @@ class QuantumSimulator:
 
     def setup(self):
         from eosim.engine.native.peripherals.composites import WatchdogTimer
-        from eosim.engine.native.peripherals.sensors import TemperatureSensor
+        from eosim.engine.native.peripherals.sensors_cryogenic import CryoThermometer
 
-        self.vm.add_peripheral("temp_cryo", TemperatureSensor("temp_cryo", 0x40100010, 0, 1))
+        self.vm.add_peripheral("temp_cryo", CryoThermometer("temp_cryo", 0x40100010, 15))
         self.vm.add_peripheral("wdt0", WatchdogTimer("wdt0", 0x40500200))
         self.state = {
             "qubit_count": 127,
@@ -57,6 +57,9 @@ class QuantumSimulator:
         self._apply_scenario()
         self.state["temperature_mk"] += random.gauss(0, 0.1)
         self.state["temperature_mk"] = max(10, min(30, self.state["temperature_mk"]))
+        cryo = self.vm.peripherals.get("temp_cryo")
+        if cryo:
+            cryo.set_value(self.state["temperature_mk"])
         self.state["coherence_time_us"] = max(
             10, 100 - (self.state["temperature_mk"] - 15) * 3 + random.gauss(0, 1)
         )

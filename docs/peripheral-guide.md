@@ -70,6 +70,7 @@ class MyActuator(ActuatorBase):
 ### Sensors
 - **Environment**: Temperature, Humidity, SoilMoisture, pH, Gas, WaterLevel, UV, NoiseLevel
 - **Industrial**: LoadCell, FlowSensor, VibrationSensor, TorqueSensor, StrainGauge, LevelSensor
+- **Cryogenic**: CryoThermometer
 - **Navigation**: Radar, LiDAR, DepthSounder, Sonar, Compass, GPS, IMU
 - **Imaging**: Camera, ThermalCamera, InfraredSensor, XRaySensor
 - **Medical**: ECG, PulseOximeter
