@@ -34,7 +34,7 @@ class WaterSimulator:
             TemperatureSensor,
         )
 
-        self.vm.add_peripheral("pressure0", PressureSensor("pressure0", 0x40100100))
+        self.vm.add_peripheral("pressure0", PressureSensor("pressure0", 0x40100100, 1000))
         self.vm.add_peripheral("temp0", TemperatureSensor("temp0", 0x40100010))
         self.vm.add_peripheral("adc0", ADCChannel("adc0", 0x40100600))
         self.vm.add_peripheral("wdt0", WatchdogTimer("wdt0", 0x40500200))
@@ -73,6 +73,9 @@ class WaterSimulator:
         self.state["tank_level_pct"] = max(
             0, min(100, self.state["tank_level_pct"] + inflow - outflow)
         )
+        sensor = self.vm.peripherals.get("pressure0")
+        if sensor:
+            sensor.set_value(self.state["pressure_bar"] * 100)  # bar to kPa
 
     def _apply_scenario(self):
         if not self.scenario:
