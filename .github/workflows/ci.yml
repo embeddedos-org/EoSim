@@ -202,7 +202,9 @@ jobs:
       - name: Install dependencies
         run: pip install pip-audit safety
       - name: Pip audit
-        run: pip install -e "." && pip-audit --strict 2>/dev/null || true
+        # Audit the project path, not the environment: --strict stops at a
+        # package it cannot look up, such as an installed eosim itself.
+        run: pip-audit --strict .
       - name: Check for hardcoded secrets
         run: |
           # Simple grep for common secret patterns
