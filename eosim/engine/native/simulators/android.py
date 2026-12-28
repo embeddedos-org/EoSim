@@ -142,10 +142,17 @@ class AndroidSimulator:
             self.state["accel_x"] = round(imu.accel[0], 3)
             self.state["accel_y"] = round(imu.accel[1], 3)
             self.state["accel_z"] = round(imu.accel[2], 3)
+            self.state["gyro_x"] = round(imu.gyro[0], 3)
+            self.state["gyro_y"] = round(imu.gyro[1], 3)
+            self.state["gyro_z"] = round(imu.gyro[2], 3)
 
         light = self.vm.peripherals.get("light0")
         if light:
             self.state["light_lux"] = round(light.lux, 1)
+
+        prox = self.vm.peripherals.get("prox0")
+        if prox:
+            self.state["proximity_cm"] = round(prox.distance_cm, 1)
 
         # Battery drain
         drain = 0.001 if self.state["power_mode"] == "doze" else 0.005
