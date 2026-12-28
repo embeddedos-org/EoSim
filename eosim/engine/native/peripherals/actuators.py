@@ -51,12 +51,12 @@ class MotorController(ActuatorBase):
         if self.enabled:
             diff = self.target_speed - self.speed_rpm
             self.speed_rpm += int(diff * 0.1)
-            self.position_deg += self.speed_rpm * self.direction * 0.006
-            self.position_deg %= 360
             self.current_ma = abs(self.speed_rpm) * 0.5 + random.gauss(0, 5)
         else:
             self.speed_rpm = int(self.speed_rpm * 0.95)
             self.current_ma = max(0, self.current_ma - 10)
+        # 1 rpm is 6 degrees per second, 0.06 per 10 ms tick, driven or coasting.
+        self.position_deg = (self.position_deg + self.speed_rpm * self.direction * 0.06) % 360
 
     def read_reg(self, offset: int) -> int:
         if offset == 0x00:
