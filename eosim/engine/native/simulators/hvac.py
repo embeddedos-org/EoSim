@@ -13,7 +13,11 @@ class HVACSimulator:
     DISPLAY_NAME = "HVAC / Climate Control"
     SCENARIOS = {
         "heating_cycle": {"target_c": 22, "description": "Space heating to setpoint"},
-        "cooling_cycle": {"target_c": 22, "description": "Air conditioning to setpoint"},
+        "cooling_cycle": {
+            "target_c": 22,
+            "start_c": 28,
+            "description": "Air conditioning to setpoint",
+        },
         "ventilation": {"description": "Fresh air ventilation only mode"},
         "defrost": {"description": "Heat pump defrost cycle"},
         "energy_saving": {"description": "Eco mode — wider deadband, lower fan speed"},
@@ -54,6 +58,9 @@ class HVACSimulator:
             cfg = self.SCENARIOS[name]
             if "target_c" in cfg:
                 self.state["target_temp_c"] = cfg["target_c"]
+            # Cooling needs a room above the target; setup() starts it below.
+            if "start_c" in cfg and self.state["room_temp_c"] <= cfg["target_c"]:
+                self.state["room_temp_c"] = float(cfg["start_c"])
 
     def tick(self):
         self.tick_count += 1
