@@ -1,6 +1,6 @@
 name: esp-mosaico
 display_name: Espressif ESP-Mosaico (ESP32-S31 dev kit, 2.16" AMOLED touch, Wi-Fi 6)
-arch: xtensa
+arch: riscv32
 engine: eosim
 class: devboard
 vendor: Espressif
