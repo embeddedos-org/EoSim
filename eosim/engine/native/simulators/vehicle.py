@@ -60,6 +60,7 @@ class VehicleSimulator:
         self.state = {}
         self.scenario = ""
         self._scenario_step = 0
+        self._speed_kmh = 0.0  # unrounded; state["speed_kmh"] is this, rounded
 
     def setup(self):
         from eosim.engine.native.peripherals.actuators import (
@@ -138,9 +139,15 @@ class VehicleSimulator:
 
         accel = (throttle.position_pct if throttle else 0) * 0.5
         decel = (brake.pressure_pct if brake else 0) * 0.8
-        drag = self.state["speed_kmh"] * 0.002
-        speed = self.state.get("speed_kmh", 0)
+        # Integrate the unrounded speed: drag is less than half of the 0.1 km/h
+        # rounding step, so a car read back from the state never coasts down.
+        # A speed written to the state from outside still takes effect.
+        if self.state["speed_kmh"] != round(self._speed_kmh, 1):
+            self._speed_kmh = self.state["speed_kmh"]
+        speed = self._speed_kmh
+        drag = speed * 0.002
         speed = max(0, speed + (accel - decel - drag) * 0.1)
+        self._speed_kmh = speed
         self.state["speed_kmh"] = round(speed, 1)
         self.state["rpm"] = int(speed * 50 + random.gauss(0, 20))
         self.state["throttle_pct"] = round(throttle.position_pct if throttle else 0, 1)
@@ -229,7 +236,7 @@ class VehicleSimulator:
         if self.scenario == "highway_cruise":
             if throttle:
                 error = cfg["target_speed_kmh"] - self.state["speed_kmh"]
-                throttle.target_pct = max(0, min(100, 50 + error * 2))
+                throttle.target_pct = max(0, min(100, error * 2))
 
         elif self.scenario == "city_driving":
             cycle = self.tick_count % 200
