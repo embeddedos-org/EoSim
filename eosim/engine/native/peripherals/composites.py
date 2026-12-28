@@ -213,14 +213,19 @@ class RTCModule(CompositeBase):
         self.alarm_time = 0
         self.alarm_enabled = False
         self.alarm_triggered = False
+        self._alarm_fired_at = None  # alarm time that already triggered
         self.calibration = 0
         self.battery_ok = True
 
     def simulate_tick(self):
         if self.enabled:
             self.unix_time += 1
-            if self.alarm_enabled and self.unix_time >= self.alarm_time:
+            due = self.alarm_enabled and self.unix_time >= self.alarm_time
+            # Once per armed alarm: the time stays past it, so testing only that
+            # would set the flag again on the tick after it was acknowledged.
+            if due and self._alarm_fired_at != self.alarm_time:
                 self.alarm_triggered = True
+                self._alarm_fired_at = self.alarm_time
 
     def read_reg(self, offset: int) -> int:
         if offset == 0x00:
@@ -238,10 +243,14 @@ class RTCModule(CompositeBase):
     def write_reg(self, offset: int, val: int):
         if offset == 0x00:
             self.unix_time = val
+            self._alarm_fired_at = None
         elif offset == 0x04:
             self.alarm_time = val
+            self._alarm_fired_at = None
         elif offset == 0x08:
             self.alarm_enabled = bool(val & 1)
+            if not self.alarm_enabled:
+                self._alarm_fired_at = None
             if val & 2:
                 self.alarm_triggered = False
             self.enabled = bool(val & 4)
