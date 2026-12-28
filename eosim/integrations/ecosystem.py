@@ -340,7 +340,9 @@ def test_c_repo(name: str, path: str) -> RepoTestResult:
         "-DENI_BUILD_TESTS=ON",
     ]
     try:
-        r = subprocess.run(cfg, capture_output=True, text=True, timeout=_BUILD_TIMEOUT_S)
+        r = subprocess.run(
+            cfg, capture_output=True, text=True, errors="replace", timeout=_BUILD_TIMEOUT_S
+        )
     except (subprocess.TimeoutExpired, OSError) as e:
         result.status, result.reason = ERROR, "configure: %s" % e
         result.duration_s = time.time() - start
@@ -365,6 +367,7 @@ def test_c_repo(name: str, path: str) -> RepoTestResult:
             [cmake, "--build", build_dir, "-j", str(os.cpu_count() or 1)],
             capture_output=True,
             text=True,
+            errors="replace",
             timeout=_BUILD_TIMEOUT_S,
         )
     except (subprocess.TimeoutExpired, OSError) as e:
@@ -387,6 +390,7 @@ def test_c_repo(name: str, path: str) -> RepoTestResult:
             [ctest, "--output-on-failure", "-j", str(os.cpu_count() or 1)],
             capture_output=True,
             text=True,
+            errors="replace",
             timeout=_TEST_TIMEOUT_S,
             cwd=build_dir,
         )
@@ -446,6 +450,7 @@ def test_python_repo(name: str, path: str) -> RepoTestResult:
             [sys.executable, "-m", "pytest", "--tb=line"],
             capture_output=True,
             text=True,
+            errors="replace",
             timeout=_TEST_TIMEOUT_S,
             cwd=path,
             env=env,
@@ -601,6 +606,7 @@ def test_go_repo(name: str, path: str) -> RepoTestResult:
             [go, "test", "-v", "-count=1", "./..."],
             capture_output=True,
             text=True,
+            errors="replace",
             timeout=_TEST_TIMEOUT_S,
             cwd=path,
         )
@@ -636,6 +642,7 @@ def test_node_repo(name: str, path: str) -> RepoTestResult:
             [npm, "test", "--silent"],
             capture_output=True,
             text=True,
+            errors="replace",
             timeout=_TEST_TIMEOUT_S,
             cwd=path,
         )
@@ -686,7 +693,11 @@ def test_make_repo(name: str, path: str) -> RepoTestResult:
 
     try:
         r = subprocess.run(
-            [make, "-C", path, "test"], capture_output=True, text=True, timeout=_TEST_TIMEOUT_S
+            [make, "-C", path, "test"],
+            capture_output=True,
+            text=True,
+            errors="replace",
+            timeout=_TEST_TIMEOUT_S,
         )
     except (subprocess.TimeoutExpired, OSError) as exc:
         result.status, result.reason = ERROR, "make test: %s" % exc

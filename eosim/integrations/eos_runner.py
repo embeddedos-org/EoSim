@@ -93,7 +93,7 @@ def build_eos(source_dir: str, build_dir: str = None, tests: bool = True) -> tup
 
     log_lines.append("$ " + " ".join(cfg_cmd))
     try:
-        r = subprocess.run(cfg_cmd, capture_output=True, text=True, timeout=120)
+        r = subprocess.run(cfg_cmd, capture_output=True, text=True, errors="replace", timeout=120)
         log_lines.append(r.stdout)
         if r.returncode != 0:
             log_lines.append(r.stderr)
@@ -105,7 +105,7 @@ def build_eos(source_dir: str, build_dir: str = None, tests: bool = True) -> tup
     build_cmd = [cmake, "--build", build_dir]
     log_lines.append("$ " + " ".join(build_cmd))
     try:
-        r = subprocess.run(build_cmd, capture_output=True, text=True, timeout=300)
+        r = subprocess.run(build_cmd, capture_output=True, text=True, errors="replace", timeout=300)
         log_lines.append(r.stdout)
         if r.returncode != 0:
             log_lines.append(r.stderr)
@@ -184,7 +184,12 @@ def run_eos_tests(source_dir: str, build_dir: str = None) -> EosTestSuite:
         return_code = -1
         try:
             r = subprocess.run(
-                [test_path], capture_output=True, text=True, timeout=30, cwd=build_dir
+                [test_path],
+                capture_output=True,
+                text=True,
+                errors="replace",
+                timeout=30,
+                cwd=build_dir,
             )
             passed = r.returncode == 0
             return_code = r.returncode
@@ -227,7 +232,9 @@ def run_eosuite_tests(eosuite_dir: str) -> EosTestSuite:
     cmd = [sys.executable, "-m", "pytest", os.path.join(eosuite_dir, "tests"), "-q", "--tb=line"]
 
     try:
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=120, cwd=eosuite_dir)
+        r = subprocess.run(
+            cmd, capture_output=True, text=True, errors="replace", timeout=120, cwd=eosuite_dir
+        )
         output = r.stdout + r.stderr
 
         # Parse pytest output
