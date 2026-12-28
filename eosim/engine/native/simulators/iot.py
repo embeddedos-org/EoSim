@@ -60,6 +60,7 @@ class IoTSimulator:
         self.scenario = name
         self._scenario_step = 0
         self.state["scenario"] = name
+        self.state["sleep_mode"] = False
 
         wifi = self.vm.peripherals.get("wifi0")
         ble = self.vm.peripherals.get("ble0")
