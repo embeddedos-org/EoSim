@@ -43,7 +43,9 @@ class MedicalRenderer(BaseRenderer):
 
         # accumulate ECG samples
         if ecg:
-            self._ecg_buf.extend(ecg)
+            # The state holds the sensor's last 64 samples and gains one per
+            # tick, so after the first frame only the newest one is new.
+            self._ecg_buf.extend(ecg[-1:] if self._ecg_buf else ecg)
         else:
             # generate synthetic blip
             self._pulse_phase += 0.15
