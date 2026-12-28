@@ -114,7 +114,7 @@ This runs the test checks defined in `platforms/stm32f4/tests.yml` against the s
 eosim artifact stm32f4
 ```
 
-Generates test reports, JUnit XML files, and collects simulation logs.
+Copies the log that `eosim run stm32f4` wrote to `out/artifacts/`, with a manifest that lists it.
 
 ## Understanding SimResult
 

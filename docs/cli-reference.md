@@ -98,7 +98,14 @@ eosim validate --all
 
 ### `eosim artifact PLATFORM`
 
-Export simulation artifacts (logs, traces, JUnit XML).
+Copy the log of the last `eosim run PLATFORM` to the output directory and write
+`PLATFORM-manifest.json`, which lists the files exported. Exits 1 when the
+platform is unknown or has no log.
+
+| Option | Description |
+|--------|-------------|
+| `--output TEXT` | Output directory (default: `out/artifacts`) |
+| `--log-dir TEXT` | Where `eosim run` wrote its log (default: `out/logs`) |
 
 ### `eosim doctor`
 

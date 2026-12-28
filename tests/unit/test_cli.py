@@ -325,7 +325,10 @@ class TestCLIArtifact:
     def test_artifact(self, tmp_path):
         from eosim.cli.main import cli
         runner = CliRunner()
-        result = runner.invoke(cli, ['artifact', 'esp32', '--output', str(tmp_path)])
+        (tmp_path / 'esp32.log').write_text('boot', encoding='utf-8')
+        result = runner.invoke(
+            cli, ['artifact', 'esp32', '--output', str(tmp_path), '--log-dir', str(tmp_path)]
+        )
         assert result.exit_code == 0
         assert 'Artifacts exported' in result.output
 
