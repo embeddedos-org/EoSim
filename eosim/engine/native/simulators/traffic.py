@@ -107,6 +107,7 @@ class TrafficSimulator:
         self._emergency_stage = None
         self._emergency_stage_tick = 0
         self._emergency_ring = None
+        self._emergency_yellow_ring = None
         self._scenario_owned = {}
         self._was_override = False
         self._recovery_stage = None
@@ -337,14 +338,21 @@ class TrafficSimulator:
             # yellow and all-red before the authorised ring gets its green.
             self._emergency_ring = ring
             self._emergency_stage_tick = 0
-            if self._phase == "yellow_" + conflicting:
-                # That ring is already running its yellow. Resume it for the
-                # remaining configured ticks instead of restarting or skipping
-                # it: pre-emption never shortens a yellow change interval.
+            if self._phase.startswith("yellow_"):
+                # A ring, requested or conflicting, is already running its
+                # yellow. Resume it for the remaining configured ticks instead
+                # of restarting or skipping it: pre-emption never shortens a
+                # yellow change interval.
                 self._emergency_stage = "yellow"
+                self._emergency_yellow_ring = self._phase[len("yellow_") :]
                 self._emergency_stage_tick = self._yellow_elapsed(prior_stage, prior_tick)
             elif self._green_ring() == conflicting:
                 self._emergency_stage = "yellow"
+                self._emergency_yellow_ring = conflicting
+            elif self._green_ring() == ring:
+                # The requested ring already has the green: hold it. There is
+                # no conflicting movement to clear.
+                self._emergency_stage = "green"
             elif self._phase in ("ped_walk", "ped_clear"):
                 self._emergency_stage = "ped_clear"
             else:
@@ -355,7 +363,7 @@ class TrafficSimulator:
 
         if self._emergency_stage == "yellow":
             if self._emergency_stage_tick < self._duration("yellow_time_s", 3):
-                return "yellow_" + conflicting
+                return "yellow_" + self._emergency_yellow_ring
             self._emergency_stage = "all_red"
             self._emergency_stage_tick = 0
         if self._emergency_stage == "ped_clear":
