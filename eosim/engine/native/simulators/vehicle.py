@@ -35,6 +35,7 @@ class VehicleSimulator:
         },
         "emergency_braking": {
             "target_speed_kmh": 0,
+            "initial_speed_kmh": 100,
             "brake_pct": 100,
             "description": "Full ABS braking from speed",
         },
@@ -109,6 +110,10 @@ class VehicleSimulator:
             self._scenario_step = 0
             self.state["scenario"] = name
             cfg = self.SCENARIOS[name]
+            # A stop "from speed" needs a speed. A vehicle already moving
+            # faster than the initial speed keeps its own.
+            if self.state.get("speed_kmh", 0) < cfg.get("initial_speed_kmh", 0):
+                self.state["speed_kmh"] = cfg["initial_speed_kmh"]
             tc = self.vm.peripherals.get("temp_coolant")
             if tc:
                 # The coolant cools no further than where the scenario starts
