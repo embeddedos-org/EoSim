@@ -20,10 +20,10 @@ class VerilatorBridge:
         try:
             with open(path, encoding="utf-8") as f:
                 for line in f:
-                    if line.startswith("$var"):
-                        parts = line.split()
-                        if len(parts) >= 5:
-                            self.signals[parts[4]] = {"type": parts[1], "width": int(parts[2])}
+                    # Verilator indents $var lines by their scope depth.
+                    parts = line.split()
+                    if len(parts) >= 5 and parts[0] == "$var":
+                        self.signals[parts[4]] = {"type": parts[1], "width": int(parts[2])}
             self.loaded = True
         except Exception:
             self.loaded = False
