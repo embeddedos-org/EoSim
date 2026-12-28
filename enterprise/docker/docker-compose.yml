@@ -1,7 +1,9 @@
 version: '3.8'
 services:
   eosim:
-    build: .
+    build:
+      context: ../..
+      dockerfile: enterprise/docker/Dockerfile
     container_name: eos-eosim
     restart: unless-stopped
     ports:

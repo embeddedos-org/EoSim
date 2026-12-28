@@ -4,9 +4,8 @@ LABEL maintainer="embeddedos-org" description="Simulation Server — EoS Enterpr
 WORKDIR /app
 COPY pyproject.toml setup.cfg* setup.py* ./
 COPY eosim/ eosim/
-COPY platforms/ platforms/
-RUN pip install --no-cache-dir -e ".[dev]"
+RUN pip install --no-cache-dir ".[api]"
 
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')" || exit 1
-CMD ["python", "-m", "eosim.cli.main"]
+CMD ["eosim", "api"]

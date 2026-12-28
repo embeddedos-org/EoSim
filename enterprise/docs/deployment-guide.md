@@ -7,8 +7,9 @@
 
 ## Docker Deployment
 ```bash
-cd enterprise/eosim/docker
-docker-compose up -d
+cd enterprise/docker
+docker network create eos-enterprise   # once; the compose file expects it
+docker compose up -d
 ```
 
 ## Kubernetes Deployment
