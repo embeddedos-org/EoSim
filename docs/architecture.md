@@ -114,7 +114,8 @@ The EoSim native engine is a cycle-based ARM simulator written in pure Python:
 
 ## Test Check Types
 
-EoSim supports 8 types of test assertions:
+The first four are checks for a platform's `tests.yml`; the last four are steps of a
+scenario file, evaluated only through the Python API (`eosim.tests.scenarios`):
 
 | Type | Description |
 |------|-------------|

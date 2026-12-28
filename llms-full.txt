@@ -336,7 +336,8 @@ The EoSim native engine is a cycle-based ARM simulator written in pure Python:
 
 ## Test Check Types
 
-EoSim supports 8 types of test assertions:
+The first four are checks for a platform's `tests.yml`; the last four are steps of a
+scenario file, evaluated only through the Python API (`eosim.tests.scenarios`):
 
 | Type | Description |
 |------|-------------|
@@ -1047,7 +1048,6 @@ checks:
   - type: timeout
     seconds: 30
   - type: boot_success
-    value: "login:"
 ```
 
 ### Check Types
@@ -1057,11 +1057,22 @@ checks:
 | `serial_contains` | `value` | Assert UART output contains the given string |
 | `exit_code` | `value` | Assert process exit code matches (as string) |
 | `timeout` | `seconds` | Assert simulation completes within N seconds |
-| `boot_success` | `value` | Assert boot marker (e.g., login prompt) appears |
-| `wait_for` | `value`, `seconds` | Wait up to N seconds for pattern to appear |
-| `assert_no` | `value` | Assert pattern is NOT present in output |
-| `timing` | `min_seconds`, `max_seconds` | Assert duration is within bounds |
-| `count_matches` | `value`, `count` | Assert pattern appears exactly N times |
+| `boot_success` | none | Assert the engine detected a boot: the output contains `login:` or `booted` (case-insensitive) |
+
+Any other type fails with `unknown check type`.
+
+### Scenario steps
+
+`wait_for`, `assert_no`, `timing` and `count_matches` are not checks for `tests.yml`.
+They are steps of a scenario file, which `eosim.tests.scenarios.run_scenario()`
+evaluates against the captured output of a finished run. No CLI command runs one.
+
+| Step | Fields | Description |
+|------|--------|-------------|
+| `wait_for` | `pattern` | Assert the output contains the pattern |
+| `assert_no` | `pattern` | Assert the output does not contain the pattern |
+| `timing` | `max_seconds` | Assert the run took at most N seconds |
+| `count_matches` | `pattern`, `min_count` | Assert the pattern appears at least N times |
 
 ## Step-by-Step: Creating a New Platform
 
