@@ -415,6 +415,23 @@ def _pid_alive(pid: int) -> bool:
     return True
 
 
+def _session_logs(log_path: Path, session_id: str) -> list[Path]:
+    """Console logs of a session sim_launch started, as ``<platform>-<session_id>.log``.
+
+    ``eosim run`` writes ``<platform>.log`` to the same directory, so for a
+    hyphenated platform (arm-mcu.log) the name alone also matches the id "mcu".
+    A log therefore counts only with its session record, or, for launches older
+    than those records, when the id has the form sim_launch issues.
+    """
+    if not log_path.is_dir():
+        return []
+    if not _ISSUED_ID_RE.match(session_id) and not any(
+        log_path.glob(f"*-{session_id}.session.json")
+    ):
+        return []
+    return sorted(log_path.glob(f"*-{session_id}.log"))
+
+
 def sim_status(
     session_id: str,
     log_dir: str = os.path.join("out", "logs"),
@@ -430,7 +447,7 @@ def sim_status(
         return {"ok": False, "error": f"invalid session_id: {session_id!r}"}
     log_path = Path(log_dir)
     records = sorted(log_path.glob(f"*-{session_id}.session.json")) if log_path.is_dir() else []
-    logs = sorted(log_path.glob(f"*-{session_id}.log")) if log_path.is_dir() else []
+    logs = _session_logs(log_path, session_id)
     if not records and not logs:
         return {
             "ok": False,
@@ -493,6 +510,8 @@ CONSOLE_TAIL_SCHEMA: dict[str, Any] = {
 }
 
 _SESSION_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+#: The ids sim_launch issues: ``uuid4().hex[:12]``.
+_ISSUED_ID_RE = re.compile(r"^[0-9a-f]{12}$")
 
 
 def console_tail(
@@ -510,7 +529,7 @@ def console_tail(
     if not _SESSION_ID_RE.match(session_id or ""):
         return {"ok": False, "error": f"invalid session_id: {session_id!r}"}
     log_path = Path(log_dir)
-    matches = sorted(log_path.glob(f"*-{session_id}.log")) if log_path.is_dir() else []
+    matches = _session_logs(log_path, session_id)
     if not matches:
         return {
             "ok": False,
