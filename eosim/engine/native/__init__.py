@@ -118,6 +118,8 @@ class VirtualMachine:
         self.running = True
         self.start_time = time.time()
         self.boot_log.clear()
+        # The UART keeps its whole history; this run's log starts here.
+        log_start = len(self.get_uart_output())
 
         self._uart_print("EoSim Virtual Machine: %s (%s)\n" % (self.name, self.arch))
         self._uart_print(
@@ -143,7 +145,7 @@ class VirtualMachine:
                 "reason": "no-firmware",
                 "cycles": 0,
                 "duration_s": elapsed,
-                "boot_log": self.get_uart_output(),
+                "boot_log": self.get_uart_output()[log_start:],
                 "cpu_state": self.cpu.state.dump(),
             }
 
@@ -206,7 +208,7 @@ class VirtualMachine:
             "cycles": executed,
             "duration_s": elapsed,
             "undefined_count": self.cpu.undefined_count,
-            "boot_log": self.get_uart_output(),
+            "boot_log": self.get_uart_output()[log_start:],
             "cpu_state": self.cpu.state.dump(),
         }
 
