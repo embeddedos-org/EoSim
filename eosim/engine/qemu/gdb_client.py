@@ -94,7 +94,30 @@ class GDBRemoteClient:
             buf += c
         if not self._no_ack_mode:
             self._sock.sendall(b"+")
-        return buf.decode("ascii", errors="replace")
+        return self._decode_payload(buf).decode("ascii", errors="replace")
+
+    @staticmethod
+    def _decode_payload(raw: bytes) -> bytes:
+        """Undo the two encodings a stub may apply to a reply.
+
+        ``}`` escapes the next byte, which is sent XORed with 0x20. ``*`` is
+        run-length encoding: the byte after it, minus 29, is how many more
+        times the preceding byte occurs (``0* `` is ``0000``).
+        """
+        out = bytearray()
+        i = 0
+        while i < len(raw):
+            c = raw[i]
+            if c == ord("}") and i + 1 < len(raw):
+                out.append(raw[i + 1] ^ 0x20)
+                i += 2
+            elif c == ord("*") and out and i + 1 < len(raw):
+                out.extend(out[-1:] * (raw[i + 1] - 29))
+                i += 2
+            else:
+                out.append(c)
+                i += 1
+        return bytes(out)
 
     def _command(self, cmd: str) -> str:
         self._send_packet(cmd)
