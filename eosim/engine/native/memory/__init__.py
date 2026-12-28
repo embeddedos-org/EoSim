@@ -77,6 +77,13 @@ class MemoryBus:
         if base in self.io_handlers:
             return self.io_handlers[base]("read32", addr, 0)
         r = self._find_region(addr)
+        if r and addr + 3 >= r.base + r.size:
+            # The word runs past the region's end; each byte has its own region.
+            word = 0
+            for i in range(4):
+                part = self._find_region(addr + i)
+                word |= (part.read8(addr + i) if part else 0) << (8 * i)
+            return word
         return r.read32(addr) if r else 0
 
     def write8(self, addr: int, val: int):
@@ -93,7 +100,12 @@ class MemoryBus:
             self.io_handlers[base]("write32", addr, val)
             return
         r = self._find_region(addr)
-        if r:
+        if r and addr + 3 >= r.base + r.size:
+            for i in range(4):
+                part = self._find_region(addr + i)
+                if part:
+                    part.write8(addr + i, val >> (8 * i))
+        elif r:
             r.write32(addr, val)
 
     def load_binary(self, addr: int, data: bytes):
