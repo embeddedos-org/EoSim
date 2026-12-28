@@ -147,6 +147,25 @@ class VirtualMachine:
                 "cpu_state": self.cpu.state.dump(),
             }
 
+        if self.cpu.state.halted:
+            # The core stopped in an earlier run and step() refuses to go on.
+            # That refusal used to be read as this run halting cleanly, so a
+            # rerun after an undefined instruction reported success.
+            self._uart_print(
+                "CPU already halted - nothing to execute.\n"
+                "Load the image again or call cpu.reset() to run it once more.\n"
+            )
+            self.running = False
+            return {
+                "success": False,
+                "reason": "already-halted",
+                "cycles": 0,
+                "duration_s": time.time() - self.start_time,
+                "undefined_count": self.cpu.undefined_count,
+                "boot_log": self.get_uart_output(),
+                "cpu_state": self.cpu.state.dump(),
+            }
+
         self._uart_print("Booting %s...\n" % (self.firmware_path or "image"))
 
         executed = 0
