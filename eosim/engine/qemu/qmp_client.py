@@ -8,6 +8,7 @@ Supports TCP and Unix socket connections.
 
 import json
 import logging
+import select
 import socket
 import threading
 import time
@@ -190,10 +191,23 @@ class QMPClient:
         )
         self._event_thread.start()
 
+    def _has_input(self, timeout: float) -> bool:
+        """Whether a message is buffered or arrives within ``timeout`` seconds."""
+        if b"\n" in self._recv_buffer:
+            return True
+        return bool(select.select([self._sock], [], [], timeout)[0])
+
     def _event_loop(self):
         while self._connected:
             try:
-                msg = self._recv_json()
+                if not self._has_input(0.1):
+                    continue
+                # execute() holds the lock from its command to its reply, so a
+                # reply is never read here. Look again once the lock is ours:
+                # execute() may have consumed what made the socket readable.
+                with self._lock:
+                    msg = self._recv_json() if self._has_input(0) else {}
+                # Outside the lock, so that a handler can call execute().
                 if "event" in msg:
                     self._dispatch_event(msg)
             except (socket.timeout, OSError):
