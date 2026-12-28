@@ -19,6 +19,11 @@ class SportsSimulator:
         "replay_analysis": {"description": "Performance data replay and analysis"},
     }
 
+    # At rest the heart rate settles to this value, closing this share of the
+    # distance to it on each tick.
+    RESTING_HR_BPM = 70
+    HR_SETTLE_PER_TICK = 0.01
+
     def __init__(self, vm):
         self.vm = vm
         self.tick_count = 0
@@ -59,6 +64,10 @@ class SportsSimulator:
         self._apply_scenario()
         self.state["distance_m"] += self.state["speed_mps"] * 0.01
         self.state["calories"] += self.state["heart_rate_bpm"] * 0.0001
+        if self.state["speed_mps"] <= 0:
+            self.state["heart_rate_bpm"] += self.HR_SETTLE_PER_TICK * (
+                self.RESTING_HR_BPM - self.state["heart_rate_bpm"]
+            )
         self.state["heart_rate_bpm"] += random.gauss(0, 0.5)
         self.state["heart_rate_bpm"] = max(50, min(220, self.state["heart_rate_bpm"]))
         if self.state["speed_mps"] > 0:
