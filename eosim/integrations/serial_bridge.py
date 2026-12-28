@@ -36,6 +36,7 @@ class SerialBridge:
     # Null bytes, escape sequences, and shell metacharacters are stripped.
     _DANGEROUS_PATTERN = re.compile(r"[\x00-\x08\x0e-\x1f\x7f]")
     _MAX_LINE_LENGTH = 4096
+    _OVERLONG_LINE = re.compile(r"([^\r\n]{%d})[^\r\n]+" % _MAX_LINE_LENGTH)
 
     @staticmethod
     def sanitize_input(text: str) -> str:
@@ -46,14 +47,15 @@ class SerialBridge:
         """
         # Remove dangerous control characters (keep \\t, \\n, \\r)
         cleaned = SerialBridge._DANGEROUS_PATTERN.sub("", text)
-        # Enforce max line length
-        if len(cleaned) > SerialBridge._MAX_LINE_LENGTH:
+        # Enforce max line length. One read can hold many lines, so the text as
+        # a whole may be longer than the limit.
+        cleaned, truncated = SerialBridge._OVERLONG_LINE.subn(r"\1", cleaned)
+        if truncated:
             logger.warning(
-                "Serial input truncated from %d to %d bytes",
-                len(cleaned),
+                "Truncated %d serial input line(s) to %d characters",
+                truncated,
                 SerialBridge._MAX_LINE_LENGTH,
             )
-            cleaned = cleaned[: SerialBridge._MAX_LINE_LENGTH]
         return cleaned
 
     def __init__(self):
