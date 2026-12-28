@@ -134,7 +134,15 @@ class TkBuildPanel(ttk.LabelFrame):
 
     def get_build_config(self) -> dict:
         config = self._build_panel.get_build_config()
-        config["ram_mb"] = self.ram_var.get()
+        try:
+            ram_mb = self.ram_var.get()
+        except tk.TclError:  # the field is empty or not a number
+            ram_mb = 0
+        if ram_mb > 0:
+            config["ram_mb"] = ram_mb
+        else:
+            # Build with the product's own size, and show that in the field.
+            self.ram_var.set(config["ram_mb"])
         return config
 
     def get_selected_product_name(self) -> str:
