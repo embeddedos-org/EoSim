@@ -18,12 +18,16 @@ class IndustrialSimulator:
         "redundancy_failover": {"description": "Primary controller fails, backup takes over"},
     }
 
+    # conveyor_sorting brings a product to the sensor this often.
+    PRODUCT_INTERVAL_TICKS = 20
+
     def __init__(self, vm):
         self.vm = vm
         self.tick_count = 0
         self.state = {}
         self.scenario = ""
         self._scenario_step = 0
+        self._product_passing = False
 
     def setup(self):
         from eosim.engine.native.peripherals.actuators import (
@@ -114,6 +118,14 @@ class IndustrialSimulator:
         modbus = self.vm.peripherals.get("modbus0")
         valve = self.vm.peripherals.get("valve0")
 
+        if self._product_passing:
+            # The product of the last tick has moved on, whatever scenario runs now.
+            self._product_passing = False
+            if prox:
+                prox.set_value(prox.max_range_cm)
+            if relay:
+                relay.states[0] = False
+
         self._apply_scenario(motor, temp, prox, valve)
 
         if self.state["e_stop"]:
@@ -156,6 +168,11 @@ class IndustrialSimulator:
             return
 
         if self.scenario == "conveyor_sorting":
+            interval = self.PRODUCT_INTERVAL_TICKS
+            on_belt = self._scenario_step % interval == interval // 2
+            if prox and motor and motor.enabled and on_belt:
+                prox.set_value(10)
+                self._product_passing = True
             if prox and prox.detected:
                 relay = self.vm.peripherals.get("relay0")
                 if relay:
