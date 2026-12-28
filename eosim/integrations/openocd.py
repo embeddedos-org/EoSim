@@ -10,6 +10,7 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 import time
 from typing import Optional
 
@@ -129,16 +130,16 @@ class OpenOCDManager:
             cmd.extend(extra_args)
 
         try:
-            self._process = subprocess.Popen(
-                cmd,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                text=True,
-            )
-            time.sleep(1.5)
-            if self._process.poll() is not None:
-                stderr = self._process.stderr.read() if self._process.stderr else ""
-                raise OpenOCDError(f"OpenOCD exited immediately: {stderr[:500]}")
+            # A file, not a pipe: nothing reads OpenOCD's log while it runs, and
+            # a full pipe blocks OpenOCD. The child keeps its own handle, so the
+            # file can be closed here; the system removes it when OpenOCD exits.
+            with tempfile.TemporaryFile() as log:
+                self._process = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT)
+                time.sleep(1.5)
+                if self._process.poll() is not None:
+                    log.seek(0)
+                    output = log.read(500).decode(errors="replace")
+                    raise OpenOCDError(f"OpenOCD exited immediately: {output}")
             return True
         except FileNotFoundError:
             raise OpenOCDError(f"OpenOCD binary not found: {openocd}")
