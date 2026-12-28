@@ -48,9 +48,10 @@ async function loadMetrics() {
   try {
     const resp = await fetch(`${API_BASE}/api/v1/health`, { signal: AbortSignal.timeout(3000) });
     if (resp.ok) {
-      const data = await resp.json();
+      const sims = await fetch(`${API_BASE}/api/v1/simulations`, { signal: AbortSignal.timeout(3000) });
+      const data = sims.ok ? await sims.json() : {};
       const el = document.getElementById('activeSims');
-      if (el) el.textContent = data.active_simulations ?? data.activeSimulations ?? '—';
+      if (el) el.textContent = data.count ?? '—';
       document.getElementById('statusDot').style.background = '#34d399';
     }
   } catch {

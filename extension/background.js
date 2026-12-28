@@ -62,11 +62,14 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
       const resp = await fetch(`${API_BASE}/api/v1/health`, {
         signal: AbortSignal.timeout(5000),
       });
-      const data = resp.ok ? await resp.json() : null;
+      const sims = await fetch(`${API_BASE}/api/v1/simulations`, {
+        signal: AbortSignal.timeout(5000),
+      });
+      const data = sims.ok ? await sims.json() : null;
       chrome.storage.local.set({
         lastHealthCheck: new Date().toISOString(),
         apiStatus: resp.ok ? 'online' : 'degraded',
-        activeSims: data?.active_simulations ?? 0,
+        activeSims: data?.count ?? 0,
       });
     } catch {
       chrome.storage.local.set({ apiStatus: 'offline' });
