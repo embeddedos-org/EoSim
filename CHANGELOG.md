@@ -50,6 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **GDB client reads the AArch64 `cpsr`:** the `g` reply gives `x0`-`x30`, `sp` and `pc` 8 bytes each but `cpsr` only 4 (it is 32-bit in `aarch64-core.xml`), while `GDBRemoteClient` took 8 bytes for every register, so `read_all_registers()` stopped before `cpsr` and the live CPU view never updated it. Registers now carry their own sizes, and `write_register()` sends `cpsr` as 4 bytes.
 
 - **HIL serial bridge keeps non-ASCII text intact:** `SerialBridge` decoded every read from the port on its own, so a UTF-8 character whose bytes arrived in two reads (for example when the line was idle, the blocking `read(1)` returns only the first byte) reached the UART terminal as two or more `U+FFFD` replacement characters: `°C` became `��C`. The read loop now uses one incremental decoder for the whole stream.
+- **The 3D aircraft shows its pitch, bank, fin and landing gear.** The model's height was drawn in feet on a 10,000 ft axis, so it always looked flat, and pitch had the wrong sign. Tests: `tests/unit/test_gui_aircraft_attitude.py`.
 
 - **OpenOCD target scripts for `samd21` and `k64f`:** `samd21` (SAM D21, Cortex-M0+) pointed at `target/atsame5x.cfg`, the SAM D5x/E5x script, whose `atsame5` flash driver only knows Cortex-M4 parts, so `eosim hil flash --target samd21` could not probe the chip. `k64f` (Kinetis K64, Cortex-M4) pointed at `target/klx.cfg`, the Cortex-M0+ Kinetis KL script. They now use `target/at91samdXX.cfg` and `target/kx.cfg`.
 

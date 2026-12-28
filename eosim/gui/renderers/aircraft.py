@@ -11,6 +11,8 @@ class AircraftRenderer(BaseRenderer):
     DOMAIN = "aerospace"
     DISPLAY_NAME = "Aircraft"
 
+    _z_scale = 1.0  # feet drawn per unit of the model
+
     def __init__(self):
         self._trail: list = []
         self._dist = 0.0
@@ -33,7 +35,7 @@ class AircraftRenderer(BaseRenderer):
 
     def _rotate(self, px, py, pz, roll, pitch, heading):
         px, py, pz = self._rot_x(px, py, pz, roll)
-        px, py, pz = self._rot_y(px, py, pz, pitch)
+        px, py, pz = self._rot_y(px, py, pz, -pitch)  # positive pitch is nose up
         px, py, pz = self._rot_z(px, py, pz, heading)
         return px, py, pz
 
@@ -43,7 +45,7 @@ class AircraftRenderer(BaseRenderer):
             rx, ry, rz = self._rotate(p[0], p[1], p[2], roll, pitch, heading)
             xs.append(ox + rx)
             ys.append(oy + ry)
-            zs.append(oz + rz)
+            zs.append(oz + rz * self._z_scale)
         ax.plot(xs, ys, zs, color=color, linewidth=lw)
 
     # ---- renderer interface ----
@@ -66,6 +68,12 @@ class AircraftRenderer(BaseRenderer):
         gear_dn = state.get("gear_down", False)
         flaps = state.get("flaps_deg", 0.0)
         phase = state.get("flight_phase", "CRUISE")
+
+        # The view spans 6 units across but thousands of feet upwards, so the
+        # model's height is scaled to keep its proportions.
+        margin = 3
+        z_min, z_max = max(0, alt - 5000), alt + 5000
+        self._z_scale = (z_max - z_min) / (2 * margin)
 
         # advance position
         dt = 0.1
@@ -125,10 +133,9 @@ class AircraftRenderer(BaseRenderer):
             ax.plot(xs, ys, zs, color="#666666", linewidth=0.5, alpha=0.5)
 
         # re-center view
-        margin = 3
         ax.set_xlim(ox - margin, ox + margin)
         ax.set_ylim(oy - margin, oy + margin)
-        ax.set_zlim(max(0, alt - 5000), alt + 5000)
+        ax.set_zlim(z_min, z_max)
 
         ax.set_title(
             f"Aircraft  {phase}  {spd:.0f}kts  FL{alt / 100:.0f}  VS{vs:+.0f}",
