@@ -17,8 +17,7 @@ class LoadCell(SensorBase):
 
     def simulate_tick(self):
         super().simulate_tick()
-        self.force_kg += random.gauss(0, 0.1)
-        self.force_kg = max(0, min(self.max_kg, self.force_kg))
+        self._add_noise("force_kg", 0.1, 0, self.max_kg)
 
     def read_reg(self, offset):
         if offset == 0x00:
@@ -36,8 +35,7 @@ class FlowSensor(SensorBase):
 
     def simulate_tick(self):
         super().simulate_tick()
-        self.flow_lpm += random.gauss(0, 0.05)
-        self.flow_lpm = max(0, self.flow_lpm)
+        self._add_noise("flow_lpm", 0.05, 0)
         self.total_liters += self.flow_lpm / 60 / 100
 
     def read_reg(self, offset):
@@ -59,8 +57,7 @@ class VibrationSensor(SensorBase):
 
     def simulate_tick(self):
         super().simulate_tick()
-        self.rms_g += random.gauss(0, 0.01)
-        self.rms_g = max(0, min(10, self.rms_g))
+        self._add_noise("rms_g", 0.01, 0, 10)
         self.peak_g = self.rms_g * (2 + random.gauss(0, 0.3))
 
     def read_reg(self, offset):
@@ -81,8 +78,7 @@ class TorqueSensor(SensorBase):
 
     def simulate_tick(self):
         super().simulate_tick()
-        self.torque_nm += random.gauss(0, 0.1)
-        self.torque_nm = max(-self.max_nm, min(self.max_nm, self.torque_nm))
+        self._add_noise("torque_nm", 0.1, -self.max_nm, self.max_nm)
 
     def read_reg(self, offset):
         if offset == 0x00:
@@ -99,7 +95,7 @@ class StrainGauge(SensorBase):
 
     def simulate_tick(self):
         super().simulate_tick()
-        self.strain_ue += random.gauss(0, 0.5)
+        self._add_noise("strain_ue", 0.5)
 
     def read_reg(self, offset):
         if offset == 0x00:
@@ -117,8 +113,7 @@ class LevelSensor(SensorBase):
 
     def simulate_tick(self):
         super().simulate_tick()
-        self.level_m += random.gauss(0, 0.01)
-        self.level_m = max(0, min(self.max_m, self.level_m))
+        self._add_noise("level_m", 0.01, 0, self.max_m)
 
     def read_reg(self, offset):
         if offset == 0x00:

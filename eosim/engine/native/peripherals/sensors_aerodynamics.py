@@ -45,13 +45,18 @@ class AirflowSensor(SensorBase):
     def __init__(self, name="airflow0", base_addr=0x40110100):
         super().__init__(name, base_addr)
         self.velocity = [0.0, 0.0, 0.0]
+        # As SensorBase._add_noise(), for a vector.
+        self._true_velocity = [0.0, 0.0, 0.0]
+        self._shown_velocity = [0.0, 0.0, 0.0]
         self.turbulence_intensity = 0.0
         self.reynolds_number = 0.0
 
     def simulate_tick(self):
         super().simulate_tick()
-        for i in range(3):
-            self.velocity[i] += random.gauss(0, 0.02)
+        if self.velocity != self._shown_velocity:
+            self._true_velocity = list(self.velocity)
+        self.velocity = [v + random.gauss(0, 0.02) for v in self._true_velocity]
+        self._shown_velocity = list(self.velocity)
         speed = math.sqrt(sum(v * v for v in self.velocity))
         self.turbulence_intensity = abs(random.gauss(0, 0.05))
         self.reynolds_number = speed * 1.0 / 1.46e-5
@@ -77,8 +82,8 @@ class PitotTube(SensorBase):
 
     def simulate_tick(self):
         super().simulate_tick()
-        self.total_pressure_pa += random.gauss(0, 1.0)
-        self.static_pressure_pa += random.gauss(0, 0.5)
+        self._add_noise("total_pressure_pa", 1.0)
+        self._add_noise("static_pressure_pa", 0.5)
         dp = max(0, self.total_pressure_pa - self.static_pressure_pa)
         self.indicated_airspeed_mps = math.sqrt(2 * dp / 1.225) if dp > 0 else 0
 
@@ -105,8 +110,8 @@ class ForceBalance(SensorBase):
 
     def simulate_tick(self):
         super().simulate_tick()
-        self.lift_n += random.gauss(0, 0.1)
-        self.drag_n += random.gauss(0, 0.05)
+        self._add_noise("lift_n", 0.1)
+        self._add_noise("drag_n", 0.05)
 
     def set_forces(self, lift, drag, side=0.0):
         self.lift_n = lift

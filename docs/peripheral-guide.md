@@ -26,7 +26,7 @@ class MySensor(SensorBase):
 
     def simulate_tick(self):
         super().simulate_tick()
-        self.value += random.gauss(0, 0.1)
+        self._add_noise("value", 0.1)  # noise on the reading; assign self.value to change it
 
     def read_reg(self, offset):
         if offset == 0x00:

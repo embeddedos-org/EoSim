@@ -18,9 +18,26 @@ class SensorBase:
         self.enabled = False
         self.sample_rate_hz = 100
         self._tick_count = 0
+        self._true_values: dict = {}
+        self._shown_values: dict = {}
 
     def simulate_tick(self):
         self._tick_count += 1
+
+    def _add_noise(self, field: str, sigma: float, low: float = -math.inf, high: float = math.inf):
+        """Put gaussian noise on the reading in ``field`` without accumulating it.
+
+        Adding noise to the reading itself every tick is a random walk: with
+        nothing changing, it drifts as far as it is allowed to. The quantity
+        being measured is kept apart from the reading. A value assigned to
+        ``field`` since the last tick is the new quantity.
+        """
+        value = getattr(self, field)
+        if field not in self._shown_values or value != self._shown_values[field]:
+            self._true_values[field] = value
+        reading = max(low, min(high, self._true_values[field] + random.gauss(0, sigma)))
+        self._shown_values[field] = reading
+        setattr(self, field, reading)
 
     def io_handler(self, op: str, addr: int, val: int) -> int:
         offset = addr - self.base

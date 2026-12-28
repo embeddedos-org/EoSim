@@ -3,7 +3,6 @@
 """Environmental sensor peripherals for EoSim simulation."""
 
 import logging
-import random
 
 from eosim.engine.native.peripherals.sensors import SensorBase
 
@@ -19,8 +18,7 @@ class HumiditySensor(SensorBase):
 
     def simulate_tick(self):
         super().simulate_tick()
-        self.humidity_pct += random.gauss(0, 0.1)
-        self.humidity_pct = max(0, min(100, self.humidity_pct))
+        self._add_noise("humidity_pct", 0.1, 0, 100)
 
     def read_reg(self, offset):
         if offset == 0x00:
@@ -37,8 +35,7 @@ class SoilMoistureSensor(SensorBase):
 
     def simulate_tick(self):
         super().simulate_tick()
-        self.moisture_pct += random.gauss(0, 0.05)
-        self.moisture_pct = max(0, min(100, self.moisture_pct))
+        self._add_noise("moisture_pct", 0.05, 0, 100)
 
     def read_reg(self, offset):
         if offset == 0x00:
@@ -55,8 +52,7 @@ class PHSensor(SensorBase):
 
     def simulate_tick(self):
         super().simulate_tick()
-        self.ph_value += random.gauss(0, 0.01)
-        self.ph_value = max(0, min(14, self.ph_value))
+        self._add_noise("ph_value", 0.01, 0, 14)
 
     def read_reg(self, offset):
         if offset == 0x00:
@@ -74,8 +70,7 @@ class GasSensor(SensorBase):
 
     def simulate_tick(self):
         super().simulate_tick()
-        self.concentration_ppm += random.gauss(0, 1)
-        self.concentration_ppm = max(0, self.concentration_ppm)
+        self._add_noise("concentration_ppm", 1, 0)
 
     def read_reg(self, offset):
         if offset == 0x00:
@@ -93,8 +88,7 @@ class WaterLevelSensor(SensorBase):
 
     def simulate_tick(self):
         super().simulate_tick()
-        self.level_cm += random.gauss(0, 0.1)
-        self.level_cm = max(0, min(self.max_level_cm, self.level_cm))
+        self._add_noise("level_cm", 0.1, 0, self.max_level_cm)
 
     def read_reg(self, offset):
         if offset == 0x00:
@@ -111,8 +105,7 @@ class UVSensor(SensorBase):
 
     def simulate_tick(self):
         super().simulate_tick()
-        self.uv_index += random.gauss(0, 0.1)
-        self.uv_index = max(0, min(15, self.uv_index))
+        self._add_noise("uv_index", 0.1, 0, 15)
 
     def read_reg(self, offset):
         if offset == 0x00:
@@ -129,8 +122,7 @@ class NoiseLevelSensor(SensorBase):
 
     def simulate_tick(self):
         super().simulate_tick()
-        self.level_db += random.gauss(0, 0.5)
-        self.level_db = max(20, min(140, self.level_db))
+        self._add_noise("level_db", 0.5, 20, 140)
 
     def read_reg(self, offset):
         if offset == 0x00:
