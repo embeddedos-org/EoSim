@@ -111,6 +111,7 @@ class TimerDevice:
         self.counter = 0
         self.reload_val = 0
         self.prescaler = 1
+        self._prescale_count = 0  # ticks since the counter last moved
         self.enabled = False
         self.irq_enabled = False
         self.irq_pending = False
@@ -120,11 +121,13 @@ class TimerDevice:
         if offset == 0x00:
             self.reload_val = val
             self.counter = val
+            self._prescale_count = 0
         elif offset == 0x04:
             self.enabled = bool(val & 1)
             self.irq_enabled = bool(val & 2)
         elif offset == 0x08:
             self.prescaler = max(1, val)
+            self._prescale_count = 0
         elif offset == 0x0C:
             self.irq_pending = False
 
@@ -142,6 +145,10 @@ class TimerDevice:
     def tick(self):
         if not self.enabled:
             return
+        self._prescale_count += 1
+        if self._prescale_count < self.prescaler:
+            return
+        self._prescale_count = 0
         self.counter -= 1
         if self.counter <= 0:
             self.counter = self.reload_val
