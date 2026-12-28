@@ -157,7 +157,8 @@ def find_repos(workspace: str = None) -> dict:
         if name in _NOT_A_PRODUCT:
             continue
         path = os.path.join(workspace, name)
-        if os.path.isdir(os.path.join(path, ".git")):
+        # .git is a file in a submodule or a linked worktree.
+        if os.path.exists(os.path.join(path, ".git")):
             repos[name] = path
     return repos
 
@@ -170,7 +171,7 @@ def _resolve_workspace(workspace: str = None) -> str:
         return env
     for candidate in (os.getcwd(), os.path.join(os.getcwd(), "..")):
         candidate = os.path.abspath(candidate)
-        if os.path.isdir(os.path.join(candidate, "eos", ".git")):
+        if os.path.exists(os.path.join(candidate, "eos", ".git")):
             return candidate
     return ""
 
