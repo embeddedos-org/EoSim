@@ -174,7 +174,8 @@ class VehicleSimulator:
 
         if gps:
             gps.speed_mps = speed / 3.6
-            heading = steering.angle_deg * 0.1 if steering else 0
+            # Turning the wheel of a stationary vehicle does not turn the vehicle.
+            heading = steering.angle_deg * 0.1 if steering and speed > 0 else 0
             gps.heading_deg = (gps.heading_deg + heading) % 360
 
         if imu:
