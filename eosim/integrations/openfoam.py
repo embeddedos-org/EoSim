@@ -56,6 +56,7 @@ class OpenFOAMRunner:
         return errors
 
     def run(self, timeout: int = 300) -> dict:
+        self._converged = False
         result = {
             "success": False,
             "solver": self.solver,
@@ -91,7 +92,9 @@ class OpenFOAMRunner:
 
             if "FOAM FATAL ERROR" in self._log:
                 result["success"] = False
-            if "End" in self._log or "Finalising" in self._log:
+            # "End" only says that the solver stopped. This line it prints when
+            # the residualControl targets were met.
+            if re.search(r"solution converged in \S+ iterations", self._log):
                 result["converged"] = True
                 self._converged = True
 
