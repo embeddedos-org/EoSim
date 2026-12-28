@@ -2,8 +2,6 @@
 # Copyright (c) 2026 EoS Project
 """Imaging sensor peripherals for EoSim simulation."""
 
-import random
-
 from eosim.engine.native.peripherals.sensors import SensorBase
 
 
@@ -42,7 +40,7 @@ class ThermalCamera(SensorBase):
 
     def simulate_tick(self):
         super().simulate_tick()
-        self.center_temp_c += random.gauss(0, 0.1)
+        self._add_noise("center_temp_c", 0.1)
 
     def read_reg(self, offset):
         if offset == 0x00:
@@ -64,8 +62,8 @@ class InfraredSensor(SensorBase):
 
     def simulate_tick(self):
         super().simulate_tick()
-        self.object_temp_c += random.gauss(0, 0.05)
-        self.ambient_temp_c += random.gauss(0, 0.02)
+        self._add_noise("object_temp_c", 0.05)
+        self._add_noise("ambient_temp_c", 0.02)
 
     def read_reg(self, offset):
         if offset == 0x00:
