@@ -24,6 +24,8 @@ class IndustrialSimulator:
         self.state = {}
         self.scenario = ""
         self._scenario_step = 0
+        # Whether the sensor saw a product on the last tick: counting needs the edge.
+        self._product_at_sensor = False
 
     def setup(self):
         from eosim.engine.native.peripherals.actuators import (
@@ -133,8 +135,10 @@ class IndustrialSimulator:
             self.state["conveyor_speed"] = motor.speed_rpm
         if temp:
             self.state["process_temp"] = round(temp.temperature, 1)
-        if prox and prox.detected:
-            self.state["product_count"] += 1
+        if prox:
+            if prox.detected and not self._product_at_sensor:
+                self.state["product_count"] += 1
+            self._product_at_sensor = prox.detected
         if relay:
             self.state["relay_states"] = list(relay.states)
         if modbus:
@@ -210,5 +214,6 @@ class IndustrialSimulator:
 
     def reset(self):
         self.tick_count = 0
+        self._product_at_sensor = False
         self.state = {}
         self.scenario = ""
