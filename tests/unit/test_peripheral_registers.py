@@ -506,7 +506,7 @@ class TestMotorController:
         m.write_reg(0x10, 1)
         m.simulate_tick()
         assert m.read_reg(0x00) == 500
-        assert m.read_reg(0x04) == 300  # 500 rpm * 0.006 deg = 3.00 deg
+        assert m.read_reg(0x04) == 3000  # 500 rpm * 0.06 deg = 30.00 deg
         assert m.read_reg(0x10) == 1
         assert m.read_reg(0x08) == u32(int(m.current_ma * 100))
         for _ in range(150):
@@ -522,7 +522,7 @@ class TestMotorController:
         m.write_reg(0x00, 1000)
         m.write_reg(0x10, 1)
         m.simulate_tick()
-        assert m.position_deg == pytest.approx(360 - 0.6)
+        assert m.position_deg == pytest.approx(360 - 6.0)
 
     def test_disabled_motor_coasts_down(self):
         m = act.MotorController()
