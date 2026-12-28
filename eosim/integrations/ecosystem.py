@@ -410,10 +410,11 @@ def test_c_repo(name: str, path: str) -> RepoTestResult:
 
 def _parse_ctest(out: str):
     """(passed, failed, total) from ctest's summary line, or None."""
-    m = re.search(r"(\d+)% tests passed,\s+(\d+) tests? failed out of (\d+)", out)
+    # CMake 4 drops the "0 tests failed" clause when nothing failed.
+    m = re.search(r"(\d+)% tests passed(?:,\s+(\d+) tests? failed)? out of (\d+)", out)
     if not m:
         return None
-    failed, total = int(m.group(2)), int(m.group(3))
+    failed, total = int(m.group(2) or 0), int(m.group(3))
     return total - failed, failed, total
 
 
