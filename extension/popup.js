@@ -43,6 +43,14 @@ function openMetrics() {
   window.close();
 }
 
+// ─── API Status ───────────────────────────────────────────────────────────────
+function showApiStatus(text, color) {
+  const el = document.getElementById('apiStatus');
+  el.textContent = `● ${text}`;
+  el.style.color = color;
+  document.getElementById('statusDot').title = `api.eosim.io: ${text}`;
+}
+
 // ─── Metrics Loading ──────────────────────────────────────────────────────────
 async function loadMetrics() {
   try {
@@ -52,9 +60,14 @@ async function loadMetrics() {
       const el = document.getElementById('activeSims');
       if (el) el.textContent = data.active_simulations ?? data.activeSimulations ?? '—';
       document.getElementById('statusDot').style.background = '#34d399';
+      showApiStatus('ONLINE', 'var(--green)');
+    } else {
+      document.getElementById('statusDot').style.background = '#fbbf24';
+      showApiStatus('DEGRADED', 'var(--yellow)');
     }
   } catch {
     document.getElementById('statusDot').style.background = '#f87171';
+    showApiStatus('OFFLINE', 'var(--red)');
   }
 }
 

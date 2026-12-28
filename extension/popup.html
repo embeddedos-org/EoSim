@@ -16,7 +16,7 @@
   .header{background:var(--bg2);border-bottom:1px solid var(--bg3);padding:12px 16px;display:flex;align-items:center;gap:10px}
   .logo{font-size:18px;font-weight:800;color:var(--accent);letter-spacing:-0.5px}
   .logo span{color:var(--text2);font-weight:400;font-size:11px;display:block;margin-top:1px}
-  .status-dot{width:8px;height:8px;border-radius:50%;background:var(--green);margin-left:auto;box-shadow:0 0 6px var(--green)}
+  .status-dot{width:8px;height:8px;border-radius:50%;background:var(--text2);margin-left:auto}
   .tabs{display:flex;background:var(--bg2);border-bottom:1px solid var(--bg3)}
   .tab{flex:1;padding:8px;text-align:center;font-size:11px;font-weight:600;color:var(--text2);cursor:pointer;border:none;background:transparent;border-bottom:2px solid transparent;transition:all .2s}
   .tab.active{color:var(--accent);border-bottom-color:var(--accent)}
@@ -55,7 +55,7 @@
   <div>
     <div class="logo">EoSim <span>Universal Simulation Platform v3.0.1</span></div>
   </div>
-  <div class="status-dot" id="statusDot" title="Connected to api.eosim.io"></div>
+  <div class="status-dot" id="statusDot" title="API status"></div>
 </div>
 
 <div class="tabs">
@@ -86,7 +86,7 @@
   <!-- Metrics Tab -->
   <div id="tab-metrics" class="hidden">
     <div class="section-title">Platform Metrics</div>
-    <div class="metric-row"><span class="metric-label">API Status</span><span class="metric-value" style="color:var(--green)">● ONLINE</span></div>
+    <div class="metric-row"><span class="metric-label">API Status</span><span class="metric-value" id="apiStatus">—</span></div>
     <div class="metric-row"><span class="metric-label">Active Simulations</span><span class="metric-value" id="activeSims">—</span></div>
     <div class="metric-row"><span class="metric-label">Platform Version</span><span class="metric-value">3.0.1</span></div>
     <div class="metric-row"><span class="metric-label">Modules Loaded</span><span class="metric-value">20</span></div>
