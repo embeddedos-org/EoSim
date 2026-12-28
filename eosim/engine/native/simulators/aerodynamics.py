@@ -140,6 +140,11 @@ class AerodynamicsSimulator:
         if balance:
             balance.set_forces(lift, drag)
 
+        pitot = self.vm.peripherals.get("pitot")
+        if pitot:
+            # Total pressure is static plus dynamic; the tube derives its airspeed from them.
+            pitot.set_pressures(pitot.static_pressure_pa + q, pitot.static_pressure_pa)
+
         if airflow:
             self.state["turbulence_intensity"] = round(airflow.turbulence_intensity, 4)
 
