@@ -54,7 +54,6 @@ class GDBRemoteClient:
         self._sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self._sock.settimeout(timeout)
         self._sock.connect((host, port))
-        self._connected = True
         try:
             self._send_packet("QStartNoAckMode")
             resp = self._recv_packet()
@@ -62,6 +61,7 @@ class GDBRemoteClient:
                 self._no_ack_mode = True
         except Exception:
             logger.debug("NoAckMode negotiation failed, using standard ack mode")
+        self._connected = True
 
     # --- Packet framing ---
 
@@ -72,22 +72,33 @@ class GDBRemoteClient:
     def _send_packet(self, data: str):
         cs = self._checksum(data)
         packet = f"${data}#{cs:02x}"
-        self._sock.sendall(packet.encode("ascii"))
+        try:
+            self._sock.sendall(packet.encode("ascii"))
+        except ConnectionError:
+            self._connected = False
+            raise
+
+    def _recv_byte(self) -> bytes:
+        try:
+            c = self._sock.recv(1)
+        except ConnectionError:
+            self._connected = False
+            raise
+        if not c:
+            self._connected = False
+            raise GDBError("Connection closed")
+        return c
 
     def _recv_packet(self) -> str:
         buf = b""
         while True:
-            c = self._sock.recv(1)
-            if not c:
-                raise GDBError("Connection closed")
+            c = self._recv_byte()
             if c == b"$":
                 break
             if c == b"+":
                 continue
         while True:
-            c = self._sock.recv(1)
-            if not c:
-                raise GDBError("Connection closed")
+            c = self._recv_byte()
             if c == b"#":
                 self._sock.recv(2)  # checksum
                 break
