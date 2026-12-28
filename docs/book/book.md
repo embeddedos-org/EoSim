@@ -236,7 +236,7 @@ Roku TV, Amazon Fire TV, Apple TV, PS5, Nintendo Switch, Steam Deck
 MikroTik RouterBOARD, Ubiquiti EdgeRouter, Cisco Catalyst, Nokia AirScale, Ericsson Baseband, Huawei Kunpeng
 
 ### 4.16 RISC-V (7 platforms)
-SiFive FU740, GD32VF103, Kendryte K210, BL602, BL706, CH32V307, StarFive JH7110
+SiFive FU540, GD32VF103, Kendryte K210, BL602, BL706, CH32V307, StarFive JH7110
 
 ### 4.17 Specialty Simulators (13 platforms)
 Agriculture, Maritime, Mining, Railway, Smart City, Nuclear, Construction, Logistics, Aerodynamics, Finance, Gaming, Physiology, Weather
