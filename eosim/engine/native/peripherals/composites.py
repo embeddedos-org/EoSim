@@ -49,6 +49,7 @@ class BatteryManagement(CompositeBase):
         self.current_ma = 0.0
         self.soc_percent = 85.0
         self.temperature_c = 25.0
+        self._true_temp_c = self._shown_temp_c = self.temperature_c
         self.charging = False
         self.health_percent = 100
         self.cell_voltages = [3700] * cell_count
@@ -62,8 +63,13 @@ class BatteryManagement(CompositeBase):
             self.soc_percent += 0.01
         self.soc_percent = max(0, min(100, self.soc_percent))
         self.voltage_mv = int(3000 + (self.soc_percent / 100.0) * 1200) * self.cell_count
-        self.temperature_c += random.gauss(0, 0.1)
-        self.temperature_c = max(-10, min(60, self.temperature_c))
+        # Noise is on the reading, not on the pack: adding it to the temperature
+        # every tick walked an idle pack up to its over-temperature alarm. A
+        # value assigned since the last tick is the new pack temperature.
+        if self.temperature_c != self._shown_temp_c:
+            self._true_temp_c = self.temperature_c
+        self.temperature_c = max(-10, min(60, self._true_temp_c + random.gauss(0, 0.1)))
+        self._shown_temp_c = self.temperature_c
         self.low_voltage_alarm = self.soc_percent < 15
         self.over_temp_alarm = self.temperature_c > 50
         for i in range(self.cell_count):
