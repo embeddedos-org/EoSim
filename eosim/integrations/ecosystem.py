@@ -615,7 +615,15 @@ def test_go_repo(name: str, path: str) -> RepoTestResult:
     result.tests_failed = r.stdout.count("--- FAIL")
     result.tests_run = result.tests_passed + result.tests_failed
     if result.tests_run == 0:
-        return _skip(result, "no Go tests found", start)
+        # `go test` exits non-zero for a module without packages too, and that
+        # one really has nothing to test.
+        if r.returncode == 0 or "no packages to test" in r.stderr:
+            return _skip(result, "no Go tests found", start)
+        result.build_ok = False
+        result.status, result.reason = FAIL, "go test exit %d" % r.returncode
+        result.output = (r.stdout + r.stderr)[-4000:]  # the compiler writes to stderr
+        result.duration_s = time.time() - start
+        return result
     result.status = PASS if (r.returncode == 0 and result.tests_failed == 0) else FAIL
     result.duration_s = time.time() - start
     return result
