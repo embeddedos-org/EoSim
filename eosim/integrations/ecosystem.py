@@ -433,6 +433,7 @@ def test_python_repo(name: str, path: str) -> RepoTestResult:
     # checkout under test rather than requiring it to be pip-installed first.
     # A src/ layout puts the package under src/, not at the repo root, so
     # both are offered; whichever is not a package directory is simply inert.
+    path = os.path.abspath(path)  # pytest runs in there, where a relative one is wrong
     roots = [path]
     src = os.path.join(path, "src")
     if os.path.isdir(src):
