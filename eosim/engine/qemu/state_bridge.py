@@ -84,6 +84,7 @@ class TargetStateBridge:
                 key = f"x{i}"
                 if key in regs:
                     state.regs[i] = regs[key]
+            state.lr = regs.get("x30", state.lr)
             state.pc = regs.get("pc", state.pc)
             state.sp = regs.get("sp", state.sp)
             state.cpsr = regs.get("cpsr", state.cpsr)
