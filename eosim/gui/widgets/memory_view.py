@@ -5,6 +5,8 @@
 import tkinter as tk
 from tkinter import ttk
 
+from eosim.gui.widgets.text import replace_text
+
 
 class MemoryView(ttk.LabelFrame):
     """Hex dump memory viewer with address navigation and region selector."""
@@ -86,6 +88,7 @@ class MemoryView(ttk.LabelFrame):
 
     def _on_go(self, event=None):
         self._refresh_dump()
+        self.hex_text.yview_moveto(0)
 
     def _on_region_select(self, event=None):
         if not self._bus:
@@ -94,7 +97,7 @@ class MemoryView(ttk.LabelFrame):
         for r in self._bus.regions:
             if r.name == name:
                 self.addr_var.set(f"0x{r.base:08X}")
-                self._refresh_dump()
+                self._on_go()
                 return
 
     def _refresh_dump(self):
@@ -127,10 +130,7 @@ class MemoryView(ttk.LabelFrame):
             else:
                 lines.append(line)
 
-        self.hex_text.configure(state=tk.NORMAL)
-        self.hex_text.delete("1.0", tk.END)
-        self.hex_text.insert("1.0", "\n".join(lines))
-        self.hex_text.configure(state=tk.DISABLED)
+        replace_text(self.hex_text, "\n".join(lines))
 
     def refresh(self):
         self._refresh_dump()
