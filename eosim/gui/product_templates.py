@@ -369,7 +369,7 @@ PRODUCT_CATALOG: dict[str, ProductTemplate] = {
         domain="consumer",
         modeling="deterministic",
         description="VirtualBox test OS — x86_64 POSIX compat, integration testing",
-        default_platform="x86_64",
+        default_platform="x86_64-linux",
         simulator_class="BaseSimulator",
     ),
     "wind_tunnel": ProductTemplate(
@@ -510,7 +510,7 @@ PRODUCT_CATALOG: dict[str, ProductTemplate] = {
         peripherals=["ethernet", "uart", "gpio"],
         domain="telecom",
         description="Software-defined networking controller",
-        default_platform="x86_64",
+        default_platform="x86_64-linux",
         simulator_class="NetworkSimulator",
     ),
     # ── Smart City ────────────────────────────────────────────────────────
@@ -916,7 +916,7 @@ PRODUCT_CATALOG: dict[str, ProductTemplate] = {
         peripherals=["temp", "adc", "ethernet"],
         domain="quantum",
         description="Superconducting quantum processor control system",
-        default_platform="x86_64",
+        default_platform="x86_64-linux",
         simulator_class="QuantumSimulator",
     ),
     # ── Sports ────────────────────────────────────────────────────────────
