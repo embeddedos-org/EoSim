@@ -46,6 +46,8 @@ def _find_platform(name):
     """Find platform by name across all subdirs, falling back to directory name."""
     for sub in PLATFORMS_DIR.iterdir():
         for yml in sub.glob("*.yml"):
+            if yml.name == "tests.yml":  # checks for a platform, not a platform
+                continue
             try:
                 with open(yml, encoding="utf-8") as f:
                     data = yaml.safe_load(f)
