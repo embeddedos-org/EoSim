@@ -1,6 +1,6 @@
 name: bluemag-pi
 display_name: Upbeat Bluemag Pi (SiFive E3+E2 RISC-V flight controller, onboard AI)
-arch: riscv64
+arch: riscv32
 engine: qemu
 class: mcu
 vendor: Upbeat
@@ -8,8 +8,8 @@ soc: SiFive E3 + E2
 domain: aerospace
 modeling: deterministic
 qemu:
-  machine: sifive_u
-  cpu: sifive-u54
+  machine: virt
+  cpu: sifive-e31
 runtime:
   memory_mb: 512
   headless: true

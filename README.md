@@ -134,8 +134,8 @@ What to expect:
 | mcu | 62 | | arm | 62 |
 | sbc | 21 | | arm64 | 52 |
 | virtual | 12 | | x86_64 | 8 |
-| automotive | 11 | | riscv32 | 8 |
-| fpga | 8 | | riscv64 | 8 |
+| automotive | 11 | | riscv32 | 9 |
+| fpga | 8 | | riscv64 | 7 |
 | soc | 7 | | xtensa | 6 |
 | ai-accelerator | 6 | | mipsel | 3 |
 | desktop | 6 | | avr | 3 |
