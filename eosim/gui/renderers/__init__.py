@@ -61,8 +61,12 @@ def register_renderer(domain: str, cls: type[BaseRenderer]) -> None:
 
 
 def get_renderer(domain: str) -> BaseRenderer:
-    """Return the renderer for *domain*, or the fallback."""
-    return _REGISTRY.get(domain, _FALLBACK)
+    """Return a new renderer for *domain*, or the fallback.
+
+    Renderers keep a position, a trail or a waveform between frames, so a view
+    gets its own instance and starts without the previous run's.
+    """
+    return type(_REGISTRY.get(domain, _FALLBACK))()
 
 
 def list_renderers():
