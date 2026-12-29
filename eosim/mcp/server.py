@@ -42,9 +42,14 @@ META_PROTOCOL_VERSION_KEY = "io.modelcontextprotocol/protocolVersion"
 META_CLIENT_CAPABILITIES_KEY = "io.modelcontextprotocol/clientCapabilities"
 META_SERVER_INFO_KEY = "io.modelcontextprotocol/serverInfo"
 
+#: Required by the schema's CacheableResult (server/discover, tools/list). 0 means
+#: "already stale": a client that re-fetches sees the tools of an upgraded server.
+CACHE_HINTS = {"ttlMs": 0, "cacheScope": "private"}
+
 
 def _response(msg_id: Any, result: Any) -> dict[str, Any]:
     """Success envelope; every result carries serverInfo _meta (G4)."""
+    result = {"resultType": "complete", **result}  # required in every 2026-07-28 result
     return {
         "jsonrpc": "2.0",
         "id": msg_id,
@@ -75,12 +80,13 @@ def _handle_server_discover(msg_id: Any) -> dict[str, Any]:
             "supportedVersions": [PROTOCOL_VERSION],
             "capabilities": {"tools": {}},
             "serverInfo": {"name": SERVER_NAME, "version": SERVER_VERSION},
+            **CACHE_HINTS,
         },
     )
 
 
 def _handle_tools_list(msg_id: Any) -> dict[str, Any]:
-    return _response(msg_id, {"tools": list_tools()})
+    return _response(msg_id, {"tools": list_tools(), **CACHE_HINTS})
 
 
 def _handle_tools_call(msg_id: Any, params: dict[str, Any]) -> dict[str, Any]:
