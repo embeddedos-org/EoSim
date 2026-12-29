@@ -2,14 +2,13 @@
 # Copyright (c) 2026 EoS Project
 """Advanced test scenarios — boot, peripheral, networking."""
 
-import yaml
-
+from eosim.core import yaml_io
 from eosim.tests.runner import CheckResult
 
 
 def load_scenario(path: str) -> dict:
     with open(path, encoding="utf-8") as f:
-        return yaml.safe_load(f) or {}
+        return yaml_io.safe_load(f) or {}
 
 
 def run_scenario(scenario: dict, sim_stdout: str, duration: float) -> list[CheckResult]:

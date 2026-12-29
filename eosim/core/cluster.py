@@ -3,7 +3,7 @@
 
 from dataclasses import dataclass, field
 
-import yaml
+from eosim.core import yaml_io
 
 
 @dataclass
@@ -21,7 +21,7 @@ class Cluster:
     @classmethod
     def from_yaml(cls, path: str) -> "Cluster":
         with open(path, encoding="utf-8") as f:
-            data = yaml.safe_load(f) or {}
+            data = yaml_io.safe_load(f) or {}
         nodes = []
         for n in data.get("nodes", []):
             nodes.append(
