@@ -282,3 +282,49 @@ class TestTimeout:
 
         assert r["reason"] in ("timeout", "cycle-limit")
         assert r["success"] is False
+
+
+class TestTraceLog:
+    """The trace keeps recent history, not every instruction ever retired.
+
+    It was an unbounded list that grew by one tuple per instruction, so a long
+    run held hundreds of megabytes of trace nobody read.
+    """
+
+    BRANCH_TO_SELF = 0xEAFFFFFE   # B . — imm24 = -2, loops until the budget runs out
+
+    def test_trace_log_is_bounded_on_a_long_run(self):
+        from eosim.engine.native.cpu import TRACE_LOG_LIMIT
+
+        vm = _vm(arm(self.BRANCH_TO_SELF))
+        r = vm.run(max_cycles=TRACE_LOG_LIMIT * 3, timeout_s=30)
+
+        assert r["reason"] == "cycle-limit"
+        assert r["cycles"] == TRACE_LOG_LIMIT * 3
+        assert len(vm.cpu.trace_log) == TRACE_LOG_LIMIT
+
+    def test_trace_log_keeps_the_most_recent_instructions(self):
+        from eosim.engine.native.cpu import TRACE_LOG_LIMIT
+
+        vm = _vm(arm(self.BRANCH_TO_SELF))
+        vm.run(max_cycles=TRACE_LOG_LIMIT + 10, timeout_s=30)
+
+        _, instr, cycles = vm.cpu.trace_log[-1]
+        assert instr == self.BRANCH_TO_SELF
+        assert cycles == TRACE_LOG_LIMIT + 9        # cycle count before the last step
+        assert vm.cpu.trace_log[0][2] == 10         # the first 10 were dropped
+
+    def test_short_run_traces_every_instruction(self):
+        vm = _vm(arm(mov_imm(0, 1), mov_imm(1, 2), UDF))
+        vm.run(max_cycles=64, timeout_s=5)
+
+        assert [instr for _, instr, _ in vm.cpu.trace_log] == [
+            mov_imm(0, 1), mov_imm(1, 2), UDF
+        ]
+
+    def test_reset_clears_the_trace(self):
+        vm = _vm(arm(mov_imm(0, 1), UDF))
+        vm.run(max_cycles=64, timeout_s=5)
+        vm.cpu.reset(entry=FLASH)
+
+        assert len(vm.cpu.trace_log) == 0

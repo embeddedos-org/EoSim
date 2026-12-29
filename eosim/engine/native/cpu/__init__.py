@@ -1,7 +1,15 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 EoS Project
+from collections import deque
 from dataclasses import dataclass, field
 from typing import Callable, Optional
+
+# How many retired instructions CPUSimulator.trace_log keeps. The log was an
+# unbounded list that gained one (pc, instr, cycles) tuple per instruction and
+# was never trimmed or read, so memory grew with run length: about 170 bytes
+# an instruction, roughly 170 MB at the default 1,000,000-instruction cap. A
+# window of recent history is what a trace is for when debugging a halt.
+TRACE_LOG_LIMIT = 4096
 
 
 @dataclass
@@ -54,7 +62,8 @@ class CPUSimulator:
         self.memory = None  # set by VirtualMachine
         self.breakpoints: set = set()
         self.watchpoints: set = set()
-        self.trace_log: list = []
+        # Most recent instructions only, oldest dropped first. See TRACE_LOG_LIMIT.
+        self.trace_log: deque = deque(maxlen=TRACE_LOG_LIMIT)
         self.max_instructions: int = 1000000
         self.on_syscall: Optional[Callable] = None
         self.on_halt: Optional[Callable] = None
