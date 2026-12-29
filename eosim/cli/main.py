@@ -661,13 +661,27 @@ def list_platforms_alias():
 @cli.command()
 @click.argument("platform")
 @click.option("--output", default="out/artifacts", help="Output directory")
-def artifact(platform, output):
-    """Export simulation artifacts."""
+@click.option("--log-dir", default="out/logs", help="Where `eosim run` wrote its log")
+def artifact(platform, output, log_dir):
+    """Export the log of the last `eosim run` of PLATFORM, with a manifest."""
+    _, p = _find_platform(platform)
+    if not p:
+        click.echo("Platform not found: " + platform, err=True)
+        sys.exit(1)
+    log_file = os.path.join(log_dir, platform + ".log")
+    if not os.path.isfile(log_file):
+        click.echo(
+            f"Nothing to export: no log at {log_file}. Run it first: eosim run {platform}", err=True
+        )
+        sys.exit(1)
     os.makedirs(output, exist_ok=True)
+    exported = os.path.join(output, os.path.basename(log_file))
+    if not (os.path.exists(exported) and os.path.samefile(log_file, exported)):
+        shutil.copy2(log_file, exported)
     manifest = {
         "platform": platform,
         "version": __version__,
-        "artifacts": ["logs", "traces", "reports"],
+        "artifacts": [os.path.basename(exported)],
     }
     manifest_path = os.path.join(output, platform + "-manifest.json")
     with open(manifest_path, "w", encoding="utf-8") as f:
