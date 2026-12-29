@@ -73,7 +73,9 @@ class SubmarineSimulator:
         self.state["depth_m"] = max(0, min(500, depth))
         pressure = self.vm.peripherals.get("pressure0")
         if pressure:
-            pressure.set_value(101.325 + depth * 10.1)
+            # From the clamped depth: on the surface the unclamped value is
+            # negative and read below sea-level pressure.
+            pressure.set_value(101.325 + self.state["depth_m"] * 10.1)
         self.state["heading_deg"] = (self.state["heading_deg"] + random.gauss(0, 0.2)) % 360
         self.state["battery_pct"] = max(0, self.state["battery_pct"] - 0.001)
         bms = self.vm.peripherals.get("bms0")

@@ -178,8 +178,8 @@ class CPUPanel(ttk.LabelFrame):
         self._prev_sp = 0
         self._prev_lr = 0
         self._prev_cpsr = 0
-        for lbl in self._reg_labels:
-            lbl.configure(text="R??: 0x00000000", foreground="")
+        for i, lbl in enumerate(self._reg_labels):
+            lbl.configure(text=f"R{i:<2d}: 0x00000000", foreground="")
         self.pc_label.configure(text="PC: 0x00000000", foreground="")
         self.sp_label.configure(text="SP: 0x00000000", foreground="")
         self.lr_label.configure(text="LR: 0x00000000", foreground="")

@@ -17,6 +17,7 @@ class SatelliteRenderer(BaseRenderer):
 
     def __init__(self):
         self._earth_lines: list | None = None
+        self._orbit_angle = 0.0
 
     # ---- rotation helper ----
     @staticmethod
@@ -97,6 +98,9 @@ class SatelliteRenderer(BaseRenderer):
             )
 
     # ---- renderer interface ----
+    def restart(self):
+        self._orbit_angle = 0.0
+
     def setup(self, ax):
         lim = 3.0
         ax.set_xlim(-lim, lim)
@@ -130,21 +134,17 @@ class SatelliteRenderer(BaseRenderer):
 
         # eclipse shading: darken the -X half
         if in_eclipse:
+            xs, ys, zs = [], [], []
             for i in range(6):
                 lat = -math.pi / 2 + math.pi * i / 6
                 r = self._EARTH_R * math.cos(lat)
                 z = self._EARTH_R * math.sin(lat)
-                for j in range(12):
-                    lon = math.pi + 2 * math.pi * j / 12
-                    ax.scatter(
-                        [r * math.cos(lon)],
-                        [r * math.sin(lon)],
-                        [z],
-                        color="#000022",
-                        s=3,
-                        alpha=0.4,
-                        depthshade=False,
-                    )
+                for j in range(13):
+                    lon = math.pi / 2 + math.pi * j / 12
+                    xs.append(r * math.cos(lon))
+                    ys.append(r * math.sin(lon))
+                    zs.append(z)
+            ax.scatter(xs, ys, zs, color="#000022", s=3, alpha=0.4, depthshade=False)
 
         # orbit ring
         ring_pts = 60
@@ -156,9 +156,9 @@ class SatelliteRenderer(BaseRenderer):
             ring_zs.append(0.0)
         ax.plot(ring_xs, ring_ys, ring_zs, color="#445566", linewidth=0.5, alpha=0.4)
 
-        # satellite position (use tick to animate around orbit)
-        tick = state.get("tick", 0)
-        orbit_angle = (tick * 0.02) % (2 * math.pi)
+        # satellite position: one step around the orbit per frame
+        self._orbit_angle = (self._orbit_angle + 0.02) % (2 * math.pi)
+        orbit_angle = self._orbit_angle
         sx = sat_r * math.cos(orbit_angle)
         sy = sat_r * math.sin(orbit_angle)
         sz = 0.0

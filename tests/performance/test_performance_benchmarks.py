@@ -7,6 +7,19 @@ import unittest
 import sys
 import os
 
+from eosim.engine.native.simulators.rover import RoverSimulator
+
+
+class _Peripherals:
+    """The part of a VM a simulator's setup() needs."""
+
+    def __init__(self):
+        self.peripherals = {}
+
+    def add_peripheral(self, name, dev):
+        self.peripherals[name] = dev
+
+
 class TestPerformanceBenchmarks(unittest.TestCase):
     def setUp(self):
         self.start_time = time.time()
@@ -16,23 +29,30 @@ class TestPerformanceBenchmarks(unittest.TestCase):
         duration = time.time() - self.start_time
         print(f"Benchmark completed in {duration:.6f} seconds.")
 
-    def test_latency_microsecond_precision(self):
-        # High-precision latency measurement. Shared CI runners add noise to
-        # a single timing pass, so take the best of three passes — the SLA
-        # is about the interpreter's steady-state speed, not one noisy run.
-        iterations = 100000
-        best_ns = None
+    def test_rover_tick_is_faster_than_real_time(self):
+        # A tick advances the rover by 10 ms of simulated time, so 10 ms is
+        # the limit: beyond it the simulator falls behind a clock. It costs
+        # tens of microseconds, which leaves room for a slow shared runner.
+        # CPU time, not wall time: waiting for a busy runner does not count.
+        # Best of three passes, so one noisy pass does not decide.
+        simulated_s = 0.01
+        ticks = 1000
+        rover = RoverSimulator(_Peripherals())
+        rover.setup()
+        rover.set_cmd_vel(0.5, 0.1)
+        passes = []
         for _ in range(3):
-            t0 = time.perf_counter()
-            for i in range(iterations):
-                # Simulate high frequency core loop execution
-                _ = i * i
-            t1 = time.perf_counter()
-            avg_latency_ns = ((t1 - t0) / iterations) * 1e9
-            best_ns = avg_latency_ns if best_ns is None else min(best_ns, avg_latency_ns)
-        print(f"Average loop iteration latency (best of 3): {best_ns:.2f} ns")
-        # Standard SLA requirement: latency must be under 100ns per iteration
-        self.assertLess(best_ns, 100.0, "Latency exceeds production SLA threshold of 100ns")
+            t0 = time.process_time()
+            for _ in range(ticks):
+                rover.tick()
+            passes.append((time.process_time() - t0) / ticks)
+        best_s = min(passes)
+        print(f"Rover tick (best of 3): {best_s * 1e6:.2f} us for {simulated_s * 1e6:.0f} us simulated")
+        # The ticks timed above did move the rover, by speed * simulated time.
+        self.assertAlmostEqual(
+            rover.state["distance_traveled_m"], 0.5 * simulated_s * ticks * 3, places=6
+        )
+        self.assertLess(best_s, simulated_s, "a rover tick takes longer than the time it simulates")
 
     def test_throughput_operations_per_second(self):
         # Measure throughput

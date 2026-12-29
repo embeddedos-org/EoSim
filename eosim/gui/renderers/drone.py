@@ -16,6 +16,7 @@ class DroneRenderer(BaseRenderer):
         "ALT_HOLD": "#3388ff",
         "LOITER": "#00cccc",
         "RTL": "#ff8800",
+        "WAYPOINT": "#aa66ff",
         "DISARMED": "#cc0000",
     }
     _ARM_LENGTH = 0.6
@@ -46,6 +47,9 @@ class DroneRenderer(BaseRenderer):
         return px, py, pz
 
     # ---- renderer interface ----
+    def restart(self):
+        self._trail.clear()
+
     def setup(self, ax):
         ax.set_xlim(-2, 2)
         ax.set_ylim(-2, 2)
@@ -95,16 +99,18 @@ class DroneRenderer(BaseRenderer):
         # centre dot
         ax.scatter([cx], [cy], [cz], color=color, s=30, depthshade=False)
 
-        # altitude trail
-        tick = state.get("tick", len(self._trail))
-        self._trail.append((tick, 0.0, alt))
+        # altitude trail: the newest point is at the drone, older ones behind it
+        self._trail.append(alt)
         if len(self._trail) > 200:
             self._trail = self._trail[-200:]
         if len(self._trail) > 1:
-            xs = [p[0] * 0.02 for p in self._trail]
-            ys = [p[1] for p in self._trail]
-            zs = [p[2] for p in self._trail]
-            ax.plot(xs, ys, zs, color="#aaaaaa", linewidth=0.6, alpha=0.5)
+            newest = len(self._trail) - 1
+            xs = [(i - newest) * 0.01 for i in range(len(self._trail))]
+            ys = [0.0] * len(self._trail)
+            ax.plot(xs, ys, self._trail, color="#aaaaaa", linewidth=0.6, alpha=0.5)
+
+        # keep the drone and its trail inside the axes on a high flight
+        ax.set_zlim(0, max(20, 1.2 * max(self._trail)))
 
         # info text
         ax.set_title(
