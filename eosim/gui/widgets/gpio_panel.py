@@ -9,9 +9,11 @@ from tkinter import ttk
 class GPIOPanel(ttk.LabelFrame):
     """Visual 32-pin GPIO display with clickable input toggles."""
 
-    PIN_SIZE = 24
+    PIN_SIZE = 24  # largest pin; smaller when the panel has less room
+    MIN_PIN_SIZE = 8
     COLS = 8
     ROWS = 4
+    LEGEND_HEIGHT = 16
 
     def __init__(self, parent):
         super().__init__(parent, text="GPIO Pins (32)", padding=4)
@@ -22,7 +24,7 @@ class GPIOPanel(ttk.LabelFrame):
 
     def _build(self):
         canvas_w = self.COLS * (self.PIN_SIZE + 6) + 10
-        canvas_h = self.ROWS * (self.PIN_SIZE + 14) + 10
+        canvas_h = self.ROWS * (self.PIN_SIZE + 14) + 10 + self.LEGEND_HEIGHT
         self.canvas = tk.Canvas(
             self,
             width=canvas_w,
@@ -35,22 +37,18 @@ class GPIOPanel(ttk.LabelFrame):
         self._pin_rects = []
         self._pin_texts = []
         for pin in range(32):
-            row, col = divmod(pin, self.COLS)
-            x = 8 + col * (self.PIN_SIZE + 6)
-            y = 8 + row * (self.PIN_SIZE + 14)
-
             rect = self.canvas.create_rectangle(
-                x,
-                y,
-                x + self.PIN_SIZE,
-                y + self.PIN_SIZE,
+                0,
+                0,
+                self.PIN_SIZE,
+                self.PIN_SIZE,
                 fill="#555555",
                 outline="#888888",
                 width=1,
             )
             label = self.canvas.create_text(
-                x + self.PIN_SIZE // 2,
-                y + self.PIN_SIZE + 6,
+                0,
+                0,
                 text=str(pin),
                 fill="#aaaaaa",
                 font=("Consolas", 7),
@@ -60,16 +58,32 @@ class GPIOPanel(ttk.LabelFrame):
 
             self.canvas.tag_bind(rect, "<Button-1>", lambda e, p=pin: self._on_pin_click(p))
 
-        # Legend
-        legend_y = canvas_h - 2
-        self.canvas.create_text(
+        # Legend, in its own strip below the last row of pin numbers
+        self._legend = self.canvas.create_text(
             8,
-            legend_y,
-            anchor=tk.W,
+            0,
+            anchor=tk.NW,
             fill="#888888",
             text="Green=HIGH  Gray=LOW  Click input pins to toggle",
             font=("", 7),
         )
+
+        self._layout(canvas_w, canvas_h)
+        self.canvas.bind("<Configure>", lambda e: self._layout(e.width, e.height))
+
+    def _layout(self, width: int, height: int):
+        """Place all pins and the legend inside a canvas of the given size."""
+        step_x = min(self.PIN_SIZE + 6, (width - 10) // self.COLS)
+        step_x = max(self.MIN_PIN_SIZE + 6, step_x)
+        room_y = (height - 10 - self.LEGEND_HEIGHT) // self.ROWS - 14
+        size = max(self.MIN_PIN_SIZE, min(self.PIN_SIZE, step_x - 6, room_y))
+        for pin in range(32):
+            row, col = divmod(pin, self.COLS)
+            x = 8 + col * step_x + (step_x - 6 - size) // 2
+            y = 8 + row * (size + 14)
+            self.canvas.coords(self._pin_rects[pin], x, y, x + size, y + size)
+            self.canvas.coords(self._pin_texts[pin], x + size // 2, y + size + 6)
+        self.canvas.coords(self._legend, 8, self.ROWS * (size + 14) + 10)
 
     def set_gpio_device(self, gpio_device):
         self._gpio_device = gpio_device
