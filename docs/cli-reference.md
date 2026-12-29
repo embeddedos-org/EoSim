@@ -114,6 +114,30 @@ eosim gui
 eosim gui stm32f4
 ```
 
+### `eosim api`
+
+Start the REST API server (needs the `api` extra). See the
+[REST API Guide](rest-api-guide.md).
+
+| Option | Description |
+|--------|-------------|
+| `--host TEXT` | Address to listen on (default: `0.0.0.0`) |
+| `--port INTEGER` | Port to listen on (default: 8080) |
+
+---
+
+## Simulator Commands
+
+| Command | Description |
+|---------|-------------|
+| `eosim simulator list` | List the domain simulator types |
+| `eosim simulator products` | List the product templates |
+| `eosim simulator run PRODUCT` | Run a simulator and print its state (`--ticks INTEGER`, default 100; `--scenario TEXT`) |
+
+```bash
+eosim simulator run vehicle --ticks 5 --scenario highway_cruise
+```
+
 ---
 
 ## Domain Commands
