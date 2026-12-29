@@ -66,6 +66,7 @@ def platforms(tmp_path, monkeypatch):
     root = tmp_path / "platforms"
     for dirname, data in PLATFORMS.items():
         write_yaml(root / dirname / "platform.yml", data)
+    (root / "renode-board" / "sim.resc").write_text("", encoding="utf-8")
     write_yaml(
         root / "native-board" / "tests.yml",
         {
