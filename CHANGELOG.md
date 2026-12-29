@@ -80,6 +80,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **`eosim run` keeps console output on timeout and fails:** on a Renode timeout it printed "saving log" but wrote no log, discarded the output captured so far and exited 0; on a QEMU timeout the log held only the command line. Both now write the partial stdout/stderr to the log, print it, and exit 1.
+- **Containers are no longer always `unhealthy`.** The Dockerfile's `HEALTHCHECK CMD ["eosim", "doctor"] || exit 1` mixed the exec and shell forms, so the shell tried to run `[eosim,` and the check failed every time. It now uses the exec form. Tests: `tests/unit/test_docker_healthcheck.py`.
 
 ## [3.0.1] - 2026-05-27
 

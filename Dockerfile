@@ -34,7 +34,7 @@ WORKDIR /opt/eosim
 USER eosim
 
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
-    CMD ["eosim", "doctor"] || exit 1
+    CMD ["eosim", "doctor"]
 
 ENTRYPOINT ["eosim"]
 CMD ["--help"]
