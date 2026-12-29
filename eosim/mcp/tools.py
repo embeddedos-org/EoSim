@@ -189,12 +189,13 @@ def sim_launch(
             stderr=subprocess.STDOUT,
             start_new_session=True,
         )
+    _LAUNCHED[proc.pid] = proc
     plan["session_id"] = session_id
     plan["pid"] = proc.pid
     plan["log_file"] = log_file
     plan["started_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-    # Persist a session record so sim_status can report on this launch after
-    # the launching call returns (the Popen handle is gone by then).
+    # Persist a session record so sim_status can report on this launch from a
+    # later server process too, which has no Popen handle for it.
     session_file = os.path.join(log_dir, f"{platform}-{session_id}.session.json")
     with open(session_file, "w", encoding="utf-8") as sf:
         json.dump(
@@ -386,7 +387,14 @@ SIM_STATUS_SCHEMA: dict[str, Any] = {
 }
 
 
+#: Simulators this process launched, by pid. An exited child stays a zombie until
+#: its parent collects it, and signal 0 still succeeds on a zombie.
+_LAUNCHED: dict[int, subprocess.Popen] = {}
+
+
 def _pid_alive(pid: int) -> bool:
+    if pid in _LAUNCHED:
+        return _LAUNCHED[pid].poll() is None  # poll() also collects the exit status
     if os.name == "nt":
         # Windows has no signal-0 probe: os.kill(pid, 0) is not a liveness
         # check there (it can raise/interrupt in the *calling* process).
