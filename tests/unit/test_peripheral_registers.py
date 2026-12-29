@@ -565,6 +565,21 @@ class TestServoController:
         assert s.targets[1] == 45.0
         assert s.targets[0] == 90.0
 
+    def test_read_reg_stride_matches_write_reg(self):
+        """read_reg must use the same 8-byte stride as write_reg."""
+        s = act.ServoController(channels=4)
+        # Set channel 1 target via write_reg (offset 0x08 = ch 1)
+        s.write_reg(0x08, 6000)  # 60.0 degrees
+        assert s.targets[1] == 60.0
+        # Snap position to match for a clean read
+        s.positions[1] = 60.0
+        # Reading offset 0x08 must return channel 1's position, not channel 2's
+        val = s.read_reg(0x08)
+        assert val == 6000, f"read_reg(0x08) returned {val}, expected 6000 (channel 1)"
+        # Reading sub-offset 4 (0x0C) must return channel 1's target
+        tgt = s.read_reg(0x0C)
+        assert tgt == 6000, f"read_reg(0x0C) returned {tgt}, expected 6000 (channel 1 target)"
+
 
 class TestESCController:
     def test_throttle_registers_and_clamp(self):

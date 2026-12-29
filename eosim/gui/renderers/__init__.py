@@ -27,6 +27,9 @@ class BaseRenderer(ABC):
     def update(self, ax, state: dict) -> None:
         """Draw one frame of the 3D scene from *state*."""
 
+    def restart(self) -> None:
+        """Forget the previous run. Called when the view is selected."""
+
     def clear(self, ax):
         ax.cla()
         self._trail.clear()
@@ -63,6 +66,19 @@ def register_renderer(domain: str, cls: type[BaseRenderer]) -> None:
 def get_renderer(domain: str) -> BaseRenderer:
     """Return the renderer for *domain*, or the fallback."""
     return _REGISTRY.get(domain, _FALLBACK)
+
+
+# Products whose template domain is shared with a different kind of machine:
+# a CubeSat is "aerospace" like an aeroplane, a drone "robotics" like an arm.
+_SIMULATOR_VIEWS = {
+    "satellite": "aerospace_sat",
+    "drone": "robotics_drone",
+}
+
+
+def view_domain(domain: str, simulator_type: str) -> str:
+    """Return the renderer domain for a product's *domain* and simulator type."""
+    return _SIMULATOR_VIEWS.get(simulator_type, domain)
 
 
 def list_renderers():
