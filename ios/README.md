@@ -1,8 +1,8 @@
 # EoSim iOS App
 
-## Overview
+## Status
 
-The EoSim iOS app is a native Swift + SwiftUI application for iPhone and iPad, connecting to the production API at `https://api.eosim.io`.
+This folder holds two files of a planned iPhone and iPad app: `EoSim/Info.plist` and the API client, `EoSim/Sources/API/EoSimAPIClient.swift`. It has no Xcode project, no app entry point and no SwiftUI views. The app cannot be built from this repository, and there is no published release.
 
 ## Requirements
 
@@ -18,27 +18,16 @@ The EoSim iOS app is a native Swift + SwiftUI application for iPhone and iPad, c
 
 ## Production Endpoints
 
-All API calls go to `https://api.eosim.io`. The app uses App Transport Security (ATS) to enforce HTTPS only.
+The API client sends all calls to `https://api.eosim.io`. `Info.plist` uses App Transport Security (ATS) to enforce HTTPS only.
 
-## Features
+## Planned features
 
 - All 20 simulation domains
-- Real-time WebSocket from `wss://api.eosim.io`
-- GPS-based API region selection
+- WebSocket updates from `wss://api.eosim.io`
+- GPS-based API region selection (in the API client: `selectRegion`)
 - 10-language support with RTL (Arabic)
 - SwiftUI dark theme
 - Face ID / Touch ID authentication
 - Push notifications via APNs
 - Widget extension for quick simulation status
 - Siri Shortcuts integration
-
-## Build Instructions
-
-```bash
-cd ios
-xcodebuild -project EoSim.xcodeproj -scheme EoSim -configuration Release archive
-```
-
-## App Store
-
-Published at: https://apps.apple.com/app/eosim/id0000000000
