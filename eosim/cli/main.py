@@ -272,6 +272,16 @@ def run(platform, headless, timeout, log_dir, firmware, dry_run, expect):
     log_file = os.path.join(log_dir, platform + ".log")
 
     if engine == "renode":
+        if firmware and shutil.which("renode"):
+            # The Renode command line never carried the image: the script ran
+            # whatever it loads itself, and that run was reported as the
+            # firmware's. (Without Renode the native fallback does load it.)
+            click.echo(
+                "--firmware is not passed to Renode: load the image from the platform's "
+                ".resc script and run without --firmware. Nothing was executed.",
+                err=True,
+            )
+            sys.exit(2)
         _run_renode(p, platform, headless, timeout, log_file, firmware)
     elif engine == "qemu":
         _run_qemu(

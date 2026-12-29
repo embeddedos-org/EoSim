@@ -66,7 +66,7 @@ Run a simulation for the specified platform.
 | `--headless / --interactive` | Display mode (default: headless) |
 | `--timeout INTEGER` | Simulation timeout in seconds |
 | `--log-dir TEXT` | Directory for simulation logs |
-| `--firmware FILE` | Firmware image to load and execute |
+| `--firmware FILE` | Firmware image to load and execute (native engine and QEMU; refused when the platform runs in Renode, whose `.resc` script loads the image) |
 | `--dry-run` | Print the QEMU command without executing it (QEMU platforms only; refused on other engines) |
 
 ```bash
