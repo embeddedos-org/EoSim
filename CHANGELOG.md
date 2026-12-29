@@ -71,6 +71,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **`/api/v1/platforms` and `/api/v1/metrics` no longer return 500:** both called `PlatformRegistry().discover()`, which does not exist. They now load the packaged platform registry that the CLI uses.
+- **`eosim eos test-suite --source` tests that tree or fails (#312).** A mistyped path was silently replaced by `../eApps` or `~/EoS/eApps`, and the run reported their result. Two hard-coded developer paths are gone from the default search. Tests: `tests/unit/test_cli_eos_test_suite_source.py`.
 
 ### Fixed
 - **`eosim hil flash` honours `--adapter`/`--target` and firmware paths with spaces:** the adapter and target were never passed to OpenOCD (it ran with empty `-f ""` configs), and the firmware path was placed unquoted in the Tcl `program` command, which OpenOCD splits on whitespace. `OpenOCDManager.flash()` now accepts `adapter`/`target` and escapes the path as a single Tcl word.
