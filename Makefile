@@ -12,7 +12,7 @@
 PYTHON    := python3
 PIP       := pip3
 PACKAGE   := eosim
-VERSION   := 3.0.1
+VERSION   := $(shell sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml)
 IMAGE     := ghcr.io/embeddedos-org/eosim
 PORT      := 8080
 
