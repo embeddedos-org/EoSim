@@ -2,7 +2,7 @@
 # Copyright (c) 2026 EoS Project
 """Plugin discovery and loading system."""
 
-import importlib
+import importlib.util
 import logging
 import os
 
