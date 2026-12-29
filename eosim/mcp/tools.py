@@ -185,6 +185,9 @@ def sim_launch(
             + (["--interactive"] if not headless else [])
             + ["--timeout", str(timeout), "--log-dir", log_dir]
             + (["--firmware", firmware] if firmware else []),
+            # Not inherited: this process's stdin is the MCP client's request
+            # stream, and QEMU's -nographic console reads whatever arrives there.
+            stdin=subprocess.DEVNULL,
             stdout=lf,
             stderr=subprocess.STDOUT,
             start_new_session=True,
