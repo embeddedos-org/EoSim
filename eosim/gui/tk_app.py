@@ -830,9 +830,8 @@ class TkSimulatorApp(ttk.Frame):
             self.gpio_panel.set_gpio_device(gpio)
 
         self.uart_terminal.clear()
-        self.uart_terminal.set_inject_callback(
-            lambda text: vm.inject_uart(text) if hasattr(vm, "inject_uart") else None,
-        )
+        uart = vm.peripherals.get("uart0")
+        self.uart_terminal.set_inject_callback(uart.inject_input if uart else None)
 
         if vm.bus:
             self.memory_view.set_bus(vm.bus)
