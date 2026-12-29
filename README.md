@@ -92,7 +92,7 @@ From a clone, with test and lint tools:
 python -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"      # pytest, pytest-cov, ruff
-# other extras: viz, elf, hil, api, docs, all
+# other extras: viz, elf, hil, api, all
 ```
 
 ## Quick start
