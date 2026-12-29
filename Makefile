@@ -14,7 +14,7 @@ PIP       := pip3
 PACKAGE   := eosim
 VERSION   := 3.0.1
 IMAGE     := ghcr.io/embeddedos-org/eosim
-PORT      := 8080
+PORT      := $(or $(EOSIM_PORT),8080)
 
 # ── Help ──────────────────────────────────────────────────────────────────────
 help:
@@ -103,7 +103,7 @@ api:
 	@echo "  Starting EoSim API server on http://localhost:$(PORT)"
 	@echo "  Swagger UI: http://localhost:$(PORT)/docs"
 	@echo "  Production API: https://api.eosim.io"
-	$(PYTHON) -m eosim.api.server
+	EOSIM_PORT=$(PORT) $(PYTHON) -m eosim.api.server
 
 # ── Documentation ─────────────────────────────────────────────────────────────
 docs:
