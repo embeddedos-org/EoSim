@@ -33,7 +33,7 @@ def collect_artifacts(result: SimResult, output_dir: str = "out/artifacts") -> d
 
 
 def generate_junit(results: list, output: str = "out/reports/junit.xml") -> str:
-    os.makedirs(os.path.dirname(output), exist_ok=True)
+    os.makedirs(os.path.dirname(output) or ".", exist_ok=True)
     tests = len(results)
     failures = sum(1 for r in results if not r.get("success", False))
     lines = ['<?xml version="1.0" encoding="UTF-8"?>']
