@@ -241,7 +241,9 @@ class TestRunQemuAndNative:
         res = invoke("run", "qemu-board", "--log-dir", "logs")
         cmd = "/usr/bin/qemu-system-aarch64 -machine virt -m 256 -nographic -no-reboot -cpu cortex-a57"
         assert "Running: " + cmd in res.output
-        fake_run.assert_called_once_with(cmd.split(), timeout=60, capture_output=True, text=True)
+        fake_run.assert_called_once_with(
+            cmd.split(), timeout=60, capture_output=True, text=True, errors="replace"
+        )
         assert "PASSED" in res.output
         assert res.exit_code == 0
 
