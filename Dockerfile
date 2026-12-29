@@ -6,7 +6,7 @@ COPY eosim/ eosim/
 
 RUN pip install --no-cache-dir build && \
     python -m build --wheel && \
-    pip install --no-cache-dir dist/*.whl
+    pip install --no-cache-dir "$(ls dist/*.whl)[api]"
 
 FROM python:3.11-slim
 
@@ -29,6 +29,8 @@ COPY --from=builder /usr/local/bin/eosim /usr/local/bin/eosim
 COPY --chown=eosim:eosim examples/ /opt/eosim/examples/
 
 WORKDIR /opt/eosim
+# `eosim run` writes its logs to out/ under the working directory.
+RUN install -d -o eosim -g eosim out
 
 # Security: run as non-root
 USER eosim
