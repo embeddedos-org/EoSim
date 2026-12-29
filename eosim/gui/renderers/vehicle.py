@@ -78,7 +78,10 @@ class VehicleRenderer(BaseRenderer):
         dt = 0.1  # ~10 FPS
         steer_rad = math.radians(steer_deg)
         v_ms = speed / 3.6
-        self._heading += steer_rad * dt * 0.5
+        # Steering is positive to the right, which is clockwise seen from above,
+        # and turns the car only while it moves.
+        if v_ms > 0:
+            self._heading -= steer_rad * dt * 0.5
         self._pos_x += v_ms * dt * math.cos(self._heading)
         self._pos_y += v_ms * dt * math.sin(self._heading)
 
@@ -115,7 +118,7 @@ class VehicleRenderer(BaseRenderer):
                 wl,
                 ww,
                 0.15,
-                self._heading + steer_rad,
+                self._heading - steer_rad,
                 "#cccccc",
             )
 
