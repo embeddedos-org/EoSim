@@ -80,11 +80,20 @@ final class EoSimAPIClient {
     }
 
     // MARK: - Private helpers
+    /// Throw for an error answer, whose body is not the requested response.
+    private static func checkStatus(_ response: URLResponse) throws {
+        guard let http = response as? HTTPURLResponse else { return }
+        guard (200..<300).contains(http.statusCode) else {
+            throw EoSimAPIError.httpStatus(http.statusCode)
+        }
+    }
+
     private func get<T: Decodable>(_ path: String) async throws -> T {
         let url = URL(string: Self.apiBase + path)!
         var request = URLRequest(url: url)
         if let key = apiKey { request.setValue(key, forHTTPHeaderField: "X-API-Key") }
-        let (data, _) = try await session.data(for: request)
+        let (data, response) = try await session.data(for: request)
+        try Self.checkStatus(response)
         return try JSONDecoder().decode(T.self, from: data)
     }
 
@@ -94,8 +103,22 @@ final class EoSimAPIClient {
         request.httpMethod = "POST"
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
         if let key = apiKey { request.setValue(key, forHTTPHeaderField: "X-API-Key") }
-        let (data, _) = try await session.data(for: request)
+        let (data, response) = try await session.data(for: request)
+        try Self.checkStatus(response)
         return try JSONDecoder().decode(T.self, from: data)
+    }
+}
+
+// MARK: - Errors
+enum EoSimAPIError: LocalizedError, Equatable {
+    /// The server answered with this HTTP status instead of a 2xx one.
+    case httpStatus(Int)
+
+    var errorDescription: String? {
+        switch self {
+        case .httpStatus(let code):
+            return "The EoSim API answered with HTTP status \(code)."
+        }
     }
 }
 
