@@ -63,7 +63,7 @@ Run a simulation for the specified platform.
 
 | Option | Description |
 |--------|-------------|
-| `--headless / --interactive` | Display mode (default: headless) |
+| `--headless / --interactive` | Display mode (default: headless). On QEMU platforms `--interactive` leaves out `-nographic`, so QEMU opens its display window |
 | `--timeout INTEGER` | Simulation timeout in seconds |
 | `--log-dir TEXT` | Directory for simulation logs |
 | `--firmware FILE` | Firmware image to load and execute |
