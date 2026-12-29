@@ -26,9 +26,11 @@ class WeatherRenderer(BaseRenderer):
         ax.set_title("Weather System", fontsize=9)
 
     def _draw_wind_vectors(self, ax, speed, direction, count=8):
+        # A wind direction is the compass bearing the wind blows from; the arrows
+        # point where the air goes. North is +Y, east is +X.
         dir_rad = math.radians(direction)
-        dx = math.cos(dir_rad) * speed * 0.05
-        dy = math.sin(dir_rad) * speed * 0.05
+        dx = -math.sin(dir_rad) * speed * 0.05
+        dy = -math.cos(dir_rad) * speed * 0.05
         for i in range(count):
             x = random.uniform(-8, 8)
             y = random.uniform(-8, 8)
