@@ -796,6 +796,7 @@ def test_sim_build_dry_run_returns_plan_without_building(tmp_path, monkeypatch):
         raise AssertionError("build_eos called during a dry run")
 
     monkeypatch.setattr(runner, "build_eos", _boom)
+    (tmp_path / "CMakeLists.txt").write_text("", encoding="utf-8")
     res = call_tool("sim_build", {"source": str(tmp_path)})
     assert res["ok"] is True
     assert res["dry_run"] is True
@@ -822,6 +823,7 @@ def test_sim_build_real_run_returns_log_tail(tmp_path, monkeypatch):
     import eosim.integrations.eos_runner as runner
 
     monkeypatch.setattr(runner, "build_eos", lambda src: (True, "BUILD: PASSED"))
+    (tmp_path / "CMakeLists.txt").write_text("", encoding="utf-8")
     res = call_tool("sim_build", {"source": str(tmp_path), "dry_run": False})
     assert res["ok"] is True
     assert res["dry_run"] is False
@@ -832,6 +834,7 @@ def test_sim_build_failure_log_is_bounded(tmp_path, monkeypatch):
     import eosim.integrations.eos_runner as runner
 
     monkeypatch.setattr(runner, "build_eos", lambda src: (False, "x" * 10000))
+    (tmp_path / "CMakeLists.txt").write_text("", encoding="utf-8")
     res = call_tool("sim_build", {"source": str(tmp_path), "dry_run": False})
     assert res["ok"] is False
     assert len(res["log_tail"]) == 2000
