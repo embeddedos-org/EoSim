@@ -893,6 +893,7 @@ class TkSimulatorApp(ttk.Frame):
         self.gpio_panel.reset()
         self.periph_panel.reset()
         self.memory_view.reset()
+        self.viewer_3d.reset()
         self.uart_terminal.clear()
         self._status_cycles.configure(text="Cycles: 0")
         self._status_elapsed.configure(text="Elapsed: 0.0s")
