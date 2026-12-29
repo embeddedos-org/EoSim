@@ -568,6 +568,17 @@ def test(platform, timeout, junit):
         sys.exit(1)
 
 
+def _read_config(path):
+    """Return (data, None), or (None, message) if ``path`` cannot be read as YAML."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            return yaml.safe_load(f), None
+    except yaml.YAMLError as exc:
+        return None, f"not valid YAML: {exc}"
+    except (OSError, UnicodeDecodeError) as exc:
+        return None, f"cannot read file: {exc}"
+
+
 @cli.command()
 @click.argument("platform_config", required=False, type=click.Path())
 @click.option("--all", "validate_all", is_flag=True, help="Validate all platform configs")
@@ -582,9 +593,8 @@ def validate(platform_config, validate_all):
             cfg = sub / "platform.yml"
             if not cfg.exists() or sub.name == "templates":
                 continue
-            with open(cfg, encoding="utf-8") as f:
-                p = yaml.safe_load(f)
-            errors = validate_platform(p)
+            p, error = _read_config(cfg)
+            errors = [error] if error else validate_platform(p)
             if errors:
                 failed += 1
                 click.echo(f"FAILED: {sub.name}")
@@ -605,9 +615,8 @@ def validate(platform_config, validate_all):
         click.echo("File not found: " + platform_config, err=True)
         sys.exit(1)
 
-    with open(platform_config, encoding="utf-8") as f:
-        p = yaml.safe_load(f)
-    errors = validate_platform(p)
+    p, error = _read_config(platform_config)
+    errors = [error] if error else validate_platform(p)
     if errors:
         for e in errors:
             click.echo("ERROR: " + e)
