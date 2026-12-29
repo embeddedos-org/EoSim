@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 EoS Project
-"""Consumer Electronics 3D renderer — bar chart of key media/speaker/camera state values."""
+"""Consumer Electronics 3D renderer — bar chart of the product's main state values."""
 
 import math
 
@@ -13,6 +13,7 @@ class ConsumerRenderer(BaseRenderer):
     DOMAIN = "consumer"
     DISPLAY_NAME = "Consumer Electronics"
 
+    # Drawn first when the product has them; its other numeric values follow.
     _KEYS = [
         "channel",
         "buffer_pct",
@@ -36,7 +37,7 @@ class ConsumerRenderer(BaseRenderer):
         ax.cla()
         self.setup(ax)
         numeric = {}
-        for k in self._KEYS:
+        for k in [*self._KEYS, *state]:
             v = state.get(k)
             if isinstance(v, (int, float)) and not isinstance(v, bool):
                 if math.isfinite(v):
