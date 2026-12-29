@@ -74,6 +74,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **`eosim hil flash` honours `--adapter`/`--target` and firmware paths with spaces:** the adapter and target were never passed to OpenOCD (it ran with empty `-f ""` configs), and the firmware path was placed unquoted in the Tcl `program` command, which OpenOCD splits on whitespace. `OpenOCDManager.flash()` now accepts `adapter`/`target` and escapes the path as a single Tcl word.
+- **`eosim simulate PLATFORM` works as the documented alias of `eosim run`.** It required `--platform` and lacked `--firmware`, `--timeout`, `--dry-run`, `--expect` and `--log-dir`, so on a native platform it could only end in `NO FIRMWARE`. It now runs `run`; `--platform` and `--duration` still work. Tests: `tests/unit/test_cli_simulate_alias.py`.
 
 ### Fixed
 - **`eosim eos test-suite` reports FAIL when pytest is missing or crashes:** the pytest result was PASS whenever no "N failed" count was parsed, so `No module named pytest`, collection errors, internal errors and "no tests ran" all passed, and the command always exited 0. The result now follows pytest's exit code, and the command exits 1 (printing the tail of the pytest output) when the suite fails.

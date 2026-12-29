@@ -616,34 +616,51 @@ def validate(platform_config, validate_all):
 
 
 @cli.command("simulate")
-@click.option("--platform", required=True, help="Platform to simulate")
-@click.option("--duration", default=60, help="Simulation duration in seconds")
+@click.argument("platform_arg", metavar="PLATFORM", required=False)
+@click.option("--platform", default=None, help="Platform to simulate (same as PLATFORM)")
+@click.option(
+    "--duration", "--timeout", "duration", default=60, help="Simulation duration in seconds"
+)
 @click.option("--headless/--interactive", default=True, help="Run headless (default)")
+@click.option("--log-dir", default="out/logs", help="Log output directory")
+@click.option(
+    "--firmware",
+    type=click.Path(exists=True, dir_okay=False),
+    default=None,
+    help="Firmware image to load and execute",
+)
+@click.option("--dry-run", is_flag=True, help="See `eosim run --help`")
+@click.option("--expect", default=None, help="See `eosim run --help`")
 @click.option("--nested-install", is_flag=True, help="Test EoSim install inside guest")
-def simulate(platform, duration, headless, nested_install):
+@click.pass_context
+def simulate(
+    ctx,
+    platform_arg,
+    platform,
+    duration,
+    headless,
+    log_dir,
+    firmware,
+    dry_run,
+    expect,
+    nested_install,
+):
     """Run a simulation for the specified platform (alias for 'run')."""
-    cfg_path, p = _find_platform(platform)
-    if not p:
-        click.echo("Platform not found: " + platform, err=True)
-        sys.exit(1)
-
-    engine = p.get("engine", "renode")
-    arch = p.get("arch", "unknown")
-    click.echo(f"EoSim: simulating {platform} ({arch}) via {engine}")
-
-    log_dir = "out/logs"
-    os.makedirs(log_dir, exist_ok=True)
-    log_file = os.path.join(log_dir, platform + ".log")
-
-    if engine == "renode":
-        _run_renode(p, platform, headless, duration, log_file)
-    elif engine == "qemu":
-        _run_qemu(p, platform, headless, duration, log_file)
-    elif engine == "eosim":
-        _run_eosim(p, platform, headless, duration, log_file)
-    else:
-        click.echo("Unknown engine: " + engine, err=True)
-        sys.exit(1)
+    if platform_arg and platform and platform_arg != platform:
+        raise click.UsageError(f"two platforms given: {platform_arg} and --platform {platform}")
+    platform = platform or platform_arg
+    if not platform:
+        raise click.UsageError("Missing argument 'PLATFORM'.")
+    ctx.invoke(
+        run,
+        platform=platform,
+        headless=headless,
+        timeout=duration,
+        log_dir=log_dir,
+        firmware=firmware,
+        dry_run=dry_run,
+        expect=expect,
+    )
 
     if nested_install:
         click.echo(f"Nested install test: simulated for {platform}")
