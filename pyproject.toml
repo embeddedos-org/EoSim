@@ -42,7 +42,8 @@ dev = ["pytest>=7.0", "pytest-cov>=4.0", "ruff==0.16.9"]
 viz = ["matplotlib>=3.5"]
 elf = ["pyelftools>=0.29"]
 hil = ["pyserial>=3.5"]
-api = ["fastapi>=0.100", "uvicorn>=0.23"]
+# uvicorn needs a WebSocket library to serve /ws/simulations/{name}.
+api = ["fastapi>=0.100", "uvicorn>=0.23", "websockets>=11.0"]
 docs = ["doxypypy>=0.8"]
 all = [
     "matplotlib>=3.5",
@@ -50,6 +51,7 @@ all = [
     "pyserial>=3.5",
     "fastapi>=0.100",
     "uvicorn>=0.23",
+    "websockets>=11.0",
     "pytest>=7.0",
     "pytest-cov>=4.0",
     "ruff==0.16.9",
