@@ -20,6 +20,7 @@ helm install eos-eosim . -f values.yaml -n eos-enterprise
 ## Configuration
 | Variable | Description | Default |
 |----------|-------------|---------|
-| EOS_LICENSE_KEY | Enterprise license | required |
-| SSO_ENABLED | Enable SSO/SAML | false |
-| LOG_LEVEL | Logging level | info |
+| EOSIM_LOG_LEVEL | Uvicorn log level | info |
+
+EoSim has no license check and no SSO, and the REST API has no authentication.
+Put it behind a proxy that authenticates requests.
