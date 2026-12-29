@@ -23,7 +23,8 @@ def collect_artifacts(result: SimResult, output_dir: str = "out/artifacts") -> d
     }
     if result.log_file and os.path.exists(result.log_file):
         dst = os.path.join(output_dir, os.path.basename(result.log_file))
-        shutil.copy2(result.log_file, dst)
+        if not (os.path.exists(dst) and os.path.samefile(result.log_file, dst)):
+            shutil.copy2(result.log_file, dst)
         manifest["artifacts"].append(dst)
     report = os.path.join(output_dir, result.platform + "-report.json")
     with open(report, "w", encoding="utf-8") as f:
