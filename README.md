@@ -137,9 +137,10 @@ What to expect:
 | automotive | 11 | | riscv32 | 8 |
 | fpga | 8 | | riscv64 | 8 |
 | soc | 7 | | xtensa | 6 |
-| ai-accelerator | 6 | | mipsel | 3 |
+| ai-accelerator | 6 | | mipsel | 2 |
 | desktop | 6 | | avr | 3 |
-| tv | 6 | | mips, tricore, rx | 2 each |
+| tv | 6 | | mips | 3 |
+| | | | tricore, rx | 2 each |
 | other (mobile, devboard, safety, router, ...; 3 have no class set) | 22 | | powerpc, msp430, pic, microblaze, arc | 1 each |
 
 Platforms that use an external engine:
