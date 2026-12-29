@@ -2,7 +2,7 @@ name: automotive-demo
 description: Automotive ECU cluster — gateway + body controller + dashboard
 nodes:
   - name: gateway-ecu
-    platform: arm64-eos
+    platform: arm64-linux
     role: central-gateway
   - name: body-ecu
     platform: arm-mcu
