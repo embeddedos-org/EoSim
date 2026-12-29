@@ -1311,6 +1311,11 @@ def simulator_run(product_type, ticks, scenario):
     click.echo(f"Peripherals: {len(vm.peripherals)}")
 
     if scenario:
+        known = getattr(sim, "SCENARIOS", {})
+        if scenario not in known:
+            click.echo(f"Unknown scenario for {product_type}: {scenario}", err=True)
+            click.echo("Available: " + (", ".join(sorted(known)) or "none"))
+            sys.exit(1)
         sim.load_scenario(scenario)
         click.echo(f"Scenario: {scenario}")
 

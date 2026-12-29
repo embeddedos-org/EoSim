@@ -413,3 +413,19 @@ class TestCLIListCSVQuoting:
         rows = list(csv.reader(io.StringIO(on_the_wire.decode('utf-8'), newline='')))
         assert [] not in rows, rows
         assert len(rows) == 2, rows
+
+class TestSimulatorRunScenario:
+    """simulator run must refuse a scenario the simulator does not define (#126)."""
+
+    def test_unknown_scenario_exits_non_zero_and_lists_names(self):
+        from eosim.cli.main import cli
+        result = CliRunner().invoke(cli, ["simulator", "run", "telecom", "--ticks", "1", "--scenario", "no_such_scenario"])
+        assert result.exit_code == 1
+        assert "Unknown scenario for telecom: no_such_scenario" in result.output
+        assert "packet_routing" in result.output
+
+    def test_known_scenario_runs(self):
+        from eosim.cli.main import cli
+        result = CliRunner().invoke(cli, ["simulator", "run", "telecom", "--ticks", "1", "--scenario", "packet_routing"])
+        assert result.exit_code == 0
+        assert "Scenario: packet_routing" in result.output
