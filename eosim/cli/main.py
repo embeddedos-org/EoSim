@@ -245,7 +245,8 @@ def info(platform):
     default=None,
     help="QEMU platforms: text the guest must print for the run to pass. For "
     "firmware that never exits (an RTOS image) the run then passes on timeout "
-    "only if the text was printed; without it a timeout is a failure.",
+    "only if the text was printed; without it a timeout is a failure. On any "
+    "other engine it is refused, not ignored.",
 )
 def run(platform, headless, timeout, log_dir, firmware, dry_run, expect):
     """Run a simulation for the specified platform."""
@@ -262,6 +263,15 @@ def run(platform, headless, timeout, log_dir, firmware, dry_run, expect):
         # simulation. An unknown engine still ends at "Unknown engine" below.
         click.echo(
             f"--dry-run only applies to QEMU platforms; {platform} uses the "
+            f"{engine} engine. Nothing was executed.",
+            err=True,
+        )
+        sys.exit(2)
+    if expect is not None and engine in ("eosim", "renode"):
+        # Only the QEMU path compares the guest's output with --expect. The
+        # others dropped it, so a run could pass without printing the text.
+        click.echo(
+            f"--expect only applies to QEMU platforms; {platform} uses the "
             f"{engine} engine. Nothing was executed.",
             err=True,
         )
