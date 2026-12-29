@@ -80,6 +80,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **`eosim run` keeps console output on timeout and fails:** on a Renode timeout it printed "saving log" but wrote no log, discarded the output captured so far and exited 0; on a QEMU timeout the log held only the command line. Both now write the partial stdout/stderr to the log, print it, and exit 1.
+- **The iOS API client uses the server's real routes.** Create, start, stop and modules do not exist on the server, and the simulation list could not be decoded; the client now has list, tick, reset and domains. Tests: compiled and run against a local server; the repository has no Swift test setup.
 
 ## [3.0.1] - 2026-05-27
 
