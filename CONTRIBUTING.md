@@ -23,7 +23,7 @@ make test
 
 ### Branching
 
-- Create a feature branch from `main`: `git checkout -b feature/your-feature`
+- Create a feature branch from `master`: `git checkout -b feature/your-feature`
 - Use descriptive branch names: `feature/`, `fix/`, `docs/`, `refactor/`, `platform/`
 
 ### Code Style
@@ -68,7 +68,7 @@ platform(nrf52): add Nordic nRF52840 platform config
 1. Ensure all tests pass and linting is clean
 2. Update documentation if your changes affect the public API
 3. Add a changelog entry in `CHANGELOG.md`
-4. Validate platform configs: `make validate`
+4. Validate platform configs: `eosim validate --all`
 5. Request review from at least one maintainer
 6. Squash commits before merging
 
