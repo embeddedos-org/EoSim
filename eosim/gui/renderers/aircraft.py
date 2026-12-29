@@ -13,7 +13,8 @@ class AircraftRenderer(BaseRenderer):
 
     def __init__(self):
         self._trail: list = []
-        self._dist = 0.0
+        self._pos_x = 0.0
+        self._pos_y = 0.0
 
     # ---- rotation helpers ----
     @staticmethod
@@ -59,7 +60,9 @@ class AircraftRenderer(BaseRenderer):
     def update(self, ax, state: dict):
         alt = state.get("altitude_ft", 0.0)
         spd = state.get("airspeed_kts", 0.0)
-        hdg = math.radians(state.get("heading_deg", 0.0))
+        # A compass heading runs clockwise from north; the axes run the other way,
+        # from +X (east). North is +Y.
+        hdg = math.radians(90.0 - state.get("heading_deg", 0.0))
         roll = math.radians(state.get("roll_deg", 0.0))
         pitch = math.radians(state.get("pitch_deg", 0.0))
         vs = state.get("vs_fpm", 0.0)
@@ -69,9 +72,11 @@ class AircraftRenderer(BaseRenderer):
 
         # advance position
         dt = 0.1
-        self._dist += spd * dt * 0.0001
-        ox = self._dist * math.cos(hdg)
-        oy = self._dist * math.sin(hdg)
+        step = spd * dt * 0.0001
+        self._pos_x += step * math.cos(hdg)
+        self._pos_y += step * math.sin(hdg)
+        ox = self._pos_x
+        oy = self._pos_y
         oz = alt
 
         body_color = "#44bbff"
