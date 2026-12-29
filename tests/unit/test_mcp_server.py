@@ -122,12 +122,12 @@ def test_call_unknown_tool_is_an_error_dict_not_a_crash():
         ("list_platforms", {"limit": float("inf")}, "arguments.limit must be integer"),
         (
             "console_tail",
-            {"session_id": "abc123", "lines": 0},
+            {"session_id": "abc123abc123", "lines": 0},
             "arguments.lines must be at least 1",
         ),
         (
             "console_tail",
-            {"session_id": "abc123", "lines": 1001},
+            {"session_id": "abc123abc123", "lines": 1001},
             "arguments.lines must be at most 1000",
         ),
         (
@@ -205,8 +205,8 @@ def test_whole_float_integer_arguments_reach_handlers_as_int(registry_dir, tmp_p
     # console_tail slices with lines.
     log_dir = tmp_path / "logs"
     log_dir.mkdir()
-    (log_dir / "demo-arm-abc123.log").write_text("a\nb\nc\n", encoding="utf-8")
-    res = call_tool("console_tail", {"session_id": "abc123", "lines": 2.0, "log_dir": str(log_dir)})
+    (log_dir / "demo-arm-abc123abc123.log").write_text("a\nb\nc\n", encoding="utf-8")
+    res = call_tool("console_tail", {"session_id": "abc123abc123", "lines": 2.0, "log_dir": str(log_dir)})
     assert res["ok"] is True
     assert res["lines"] == ["b", "c"]
 
@@ -449,12 +449,12 @@ def test_console_tail_reads_session_log(tmp_path):
     log_dir = tmp_path / "logs"
     log_dir.mkdir()
     lines = ["line%d" % i for i in range(10)]
-    (log_dir / "demo-arm-abc123.log").write_text(
+    (log_dir / "demo-arm-abc123abc123.log").write_text(
         "\n".join(lines), encoding="utf-8"
     )
     res = call_tool(
         "console_tail",
-        {"session_id": "abc123", "lines": 3, "log_dir": str(log_dir)},
+        {"session_id": "abc123abc123", "lines": 3, "log_dir": str(log_dir)},
     )
     assert res["ok"] is True
     assert res["total_lines"] == 10
@@ -542,8 +542,8 @@ def test_sim_status_unknown_session_errors(tmp_path):
 def test_sim_status_log_only_session_is_unknown_not_fabricated(tmp_path):
     log_dir = tmp_path / "logs"
     log_dir.mkdir()
-    (log_dir / "demo-arm-old789.log").write_text("old boot\n", encoding="utf-8")
-    res = call_tool("sim_status", {"session_id": "old789", "log_dir": str(log_dir)})
+    (log_dir / "demo-arm-01d78901d789.log").write_text("old boot\n", encoding="utf-8")
+    res = call_tool("sim_status", {"session_id": "01d78901d789", "log_dir": str(log_dir)})
     assert res["ok"] is True
     assert res["state"] == "unknown"
 
