@@ -29,6 +29,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);display:flex
 .header-right{margin-left:auto;display:flex;align-items:center;gap:8px}
 .status-badge{font-size:10px;padding:3px 8px;border-radius:20px;font-weight:700}
 .status-badge.online{background:#064e3b;color:var(--green)}
+.status-badge.degraded{background:#451a03;color:var(--yellow)}
 .status-badge.offline{background:#450a0a;color:var(--red)}
 .lang-btn-sm{background:var(--bg3);border:none;color:var(--text2);font-size:11px;font-weight:700;padding:4px 8px;border-radius:6px;cursor:pointer}
 /* Navigation */
@@ -80,7 +81,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);display:flex
     <div class="logo">EoSim <small id="headerSub">Universal Simulation Platform</small></div>
   </div>
   <div class="header-right">
-    <span class="status-badge online" id="statusBadge">● ONLINE</span>
+    <span class="status-badge" id="statusBadge">● CHECKING</span>
     <button class="lang-btn-sm" onclick="showPage('settings')" id="langDisplay">EN</button>
   </div>
 </div>
@@ -273,6 +274,9 @@ async function loadMetrics() {
       if (el) el.textContent = data.active_simulations ?? data.activeSimulations ?? '0';
       document.getElementById('statusBadge').textContent = '● ONLINE';
       document.getElementById('statusBadge').className = 'status-badge online';
+    } else {
+      document.getElementById('statusBadge').textContent = '● DEGRADED';
+      document.getElementById('statusBadge').className = 'status-badge degraded';
     }
   } catch {
     document.getElementById('statusBadge').textContent = '● OFFLINE';
