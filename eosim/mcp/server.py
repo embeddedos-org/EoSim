@@ -103,6 +103,10 @@ def handle_message(msg: dict[str, Any]) -> dict[str, Any] | None:
             msg.get("id") if isinstance(msg, dict) else None, -32600, "invalid JSON-RPC 2.0 message"
         )
     method = msg.get("method")
+    if not isinstance(method, str):
+        return _error(
+            msg.get("id"), -32600, "invalid JSON-RPC 2.0 message: method must be a string"
+        )
     msg_id = msg.get("id")
     params = msg.get("params") or {}
 
