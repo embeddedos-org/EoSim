@@ -115,7 +115,7 @@ def test_responses_carry_server_info_meta():
     when the fix landed.
     """
     reply = _tools_list(meta=True)
-    assert reply["_meta"]["io.modelcontextprotocol/serverInfo"]["name"] == "eosim-mcp"
+    assert reply["result"]["_meta"]["io.modelcontextprotocol/serverInfo"]["name"] == "eosim-mcp"
 
 
 def test_unknown_method_still_rejected():

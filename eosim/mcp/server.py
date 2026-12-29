@@ -2,12 +2,14 @@
 """MCP stdio server for EoSim (JSON-RPC 2.0 framing, MCP spec rev 2026-07-28).
 
 Wire protocol (newline-delimited JSON-RPC 2.0 over stdio):
-  client -> {"jsonrpc":"2.0","id":1,"method":"server/discover"}
+  client -> {"jsonrpc":"2.0","id":1,"method":"server/discover",
+             "params":{"_meta":{...}}}
   server -> {"jsonrpc":"2.0","id":1,"result":{"supportedVersions":...,
              "capabilities":{"tools":{}},"serverInfo":{...}}}
-  client -> {"jsonrpc":"2.0","id":2,"method":"tools/list"}
+  client -> {"jsonrpc":"2.0","id":2,"method":"tools/list",
+             "params":{"_meta":{...}}}
   client -> {"jsonrpc":"2.0","id":3,"method":"tools/call",
-             "params":{"name":"list_platforms","arguments":{...}}}
+             "params":{"name":"list_platforms","arguments":{...},"_meta":{...}}}
 
 Implemented methods: server/discover, tools/list, tools/call, ping.
 Unknown methods return JSON-RPC -32601; bad params -32602; tool errors are
@@ -18,10 +20,10 @@ handshake — "initialize" is a removed method and is rejected with -32601
 (see handle_message). Clients learn what the server supports from
 server/discover instead.
 
-Stateless 2026-07-28: every id-bearing request must carry _meta with
+Stateless 2026-07-28: every id-bearing request must carry params._meta with
 io.modelcontextprotocol/protocolVersion and
 io.modelcontextprotocol/clientCapabilities, else -32602 (gap G2, EoSim
-#66); every result carries _meta with io.modelcontextprotocol/serverInfo
+#66); every result carries result._meta with io.modelcontextprotocol/serverInfo
 (gap G4, EoSim #66). Notifications (no id) get no reply and are not
 _meta-checked.
 """
@@ -48,8 +50,10 @@ def _response(msg_id: Any, result: Any) -> dict[str, Any]:
     return {
         "jsonrpc": "2.0",
         "id": msg_id,
-        "result": result,
-        "_meta": {META_SERVER_INFO_KEY: {"name": SERVER_NAME, "version": SERVER_VERSION}},
+        "result": {
+            **result,
+            "_meta": {META_SERVER_INFO_KEY: {"name": SERVER_NAME, "version": SERVER_VERSION}},
+        },
     }
 
 
@@ -112,7 +116,11 @@ def handle_message(msg: dict[str, Any]) -> dict[str, Any] | None:
 
     # Stateless 2026-07-28 (gap G2): a request missing the required _meta
     # fields is malformed and MUST be rejected with -32602.
-    meta = msg.get("_meta")
+    # The schema puts _meta in params (RequestParams._meta). This server first
+    # looked for it beside params, so that place is still read as a fallback.
+    meta = params.get("_meta") if isinstance(params, dict) else None
+    if meta is None:
+        meta = msg.get("_meta")
     if (
         not isinstance(meta, dict)
         or META_PROTOCOL_VERSION_KEY not in meta
@@ -121,7 +129,7 @@ def handle_message(msg: dict[str, Any]) -> dict[str, Any] | None:
         return _error(
             msg_id,
             -32602,
-            "request _meta must carry io.modelcontextprotocol/protocolVersion "
+            "request params._meta must carry io.modelcontextprotocol/protocolVersion "
             "and io.modelcontextprotocol/clientCapabilities",
         )
 
