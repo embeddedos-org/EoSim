@@ -171,6 +171,35 @@ def test_cancelled_emergency_keeps_the_pedestrian_clearance(ring, start, held):
     assert _watch(80, drive, vehicle_changes=False).faults == []
 
 
+def test_cancelled_emergency_shows_the_configured_clearance_exactly():
+    sim = TrafficSimulator(_VM())
+    sim.setup()
+    sim.state["ped_clear_time_s"] = 6
+    phases = []
+    for t in range(1, 40):
+        if t == 10:
+            sim.request_pedestrian()
+        if t == 15:  # during the walk, so the emergency shows the first tick
+            sim.request_emergency("ns")
+        if t == 17:
+            sim.clear_emergency()
+        sim.tick()
+        phases.append(sim.get_state()["phase"])
+    assert phases[13:23] == ["ped_walk"] + ["ped_clear"] * 6 + ["all_red"] * 2 + ["green_ns"]
+
+
+def test_minimum_green_is_configurable():
+    sim = TrafficSimulator(_VM())
+    sim.setup()
+    sim.state["min_green_s"] = 12
+    phases = []
+    for _ in range(14):
+        sim.request_pedestrian()
+        sim.tick()
+        phases.append(sim.get_state()["phase"])
+    assert phases == ["green_ns"] * 12 + ["yellow_ns"] * 2
+
+
 def test_random_inputs_never_shorten_a_pedestrian_clearance():
     rng = random.Random(20261230)
 
