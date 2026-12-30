@@ -6,6 +6,16 @@ from typing import Optional
 
 from eosim.core.platform import Platform, discover_platforms
 
+# Vendor names that boards were filed under before each vendor had one name.
+# They still work as a filter, so existing scripts and MCP callers keep finding
+# their boards. Broadcom makes the chips of the Raspberry Pi boards.
+VENDOR_ALIASES = {
+    "ti": "Texas Instruments",
+    "rpi": "Raspberry Pi",
+    "broadcom": "Raspberry Pi",
+    "xilinx": "AMD/Xilinx",
+}
+
 
 class PlatformRegistry:
     def __init__(self, root_dir: str = ""):
@@ -40,7 +50,11 @@ class PlatformRegistry:
         if arch:
             results = [p for p in results if p.arch.lower() == arch.lower()]
         if vendor:
-            results = [p for p in results if p.vendor.lower() == vendor.lower()]
+            wanted = vendor.lower()
+            # A board that really has the name wins over the alias.
+            if wanted not in {p.vendor.lower() for p in self._platforms.values()}:
+                wanted = VENDOR_ALIASES.get(wanted, vendor).lower()
+            results = [p for p in results if p.vendor.lower() == wanted]
         if platform_class:
             results = [p for p in results if p.platform_class.lower() == platform_class.lower()]
         if engine:
