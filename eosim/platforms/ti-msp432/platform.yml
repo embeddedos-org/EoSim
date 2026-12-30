@@ -3,7 +3,7 @@ display_name: TI MSP432P401R (Cortex-M4F)
 arch: arm
 engine: eosim
 class: mcu
-vendor: TI
+vendor: Texas Instruments
 soc: MSP432P401R
 domain: iot
 modeling: deterministic
