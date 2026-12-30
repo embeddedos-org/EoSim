@@ -162,6 +162,8 @@ class TrafficSimulator:
             "red_time_s": 30,
             "yellow_time_s": 3,
             "all_red_time_s": 2,
+            # A crossing request may end a green early, but not before this.
+            "min_green_s": 7,
             "ped_walk_time_s": 7,
             "ped_clear_time_s": 4,
             "vehicles_per_min": 20,
@@ -377,11 +379,16 @@ class TrafficSimulator:
         only on which ring holds a green. Cancelling a request while
         pre-emption is still walking a conflicting ring through yellow used
         to drop the rest of that yellow and jump to all-red; the yellow is
-        now carried to its configured length first.
+        now carried to its configured length first. The same holds for people
+        on the crossing: a pedestrian clearance is carried to its length too.
         """
         if prior_stage == "yellow" and self._phase.startswith("yellow_"):
             self._recovery_ring = self._phase[len("yellow_") :]
             self._recovery_stage = "yellow"
+            self._recovery_tick = prior_tick + 1
+        elif prior_stage == "ped_clear" and self._phase == "ped_clear":
+            self._recovery_ring = None
+            self._recovery_stage = "ped_clear"
             self._recovery_tick = prior_tick + 1
         else:
             ring = self._green_ring()
@@ -396,6 +403,12 @@ class TrafficSimulator:
             if self._recovery_tick < self._duration("yellow_time_s", 3):
                 self._recovery_tick += 1
                 return "yellow_" + self._recovery_ring
+            self._recovery_stage = "all_red"
+            self._recovery_tick = 0
+        if self._recovery_stage == "ped_clear":
+            if self._recovery_tick < self._duration("ped_clear_time_s", 4):
+                self._recovery_tick += 1
+                return "ped_clear"
             self._recovery_stage = "all_red"
             self._recovery_tick = 0
         if self._recovery_stage == "all_red":
@@ -435,8 +448,15 @@ class TrafficSimulator:
         phase, duration_key = self.CYCLE_STEPS[self._cycle_index]
 
         # A pedestrian request ends a running green early: the crossing cannot
-        # be served while a conflicting movement is authorised.
-        if self._ped_request and phase in ("green_ns", "green_ew"):
+        # be served while a conflicting movement is authorised. The green first
+        # gets its minimum. Without that, a request made while the crossing was
+        # being served removed the next green altogether, and a stuck button
+        # stopped all vehicle traffic.
+        if (
+            self._ped_request
+            and phase in ("green_ns", "green_ew")
+            and self._cycle_tick >= self._duration("min_green_s", 7)
+        ):
             self._advance_cycle_index()
             self._cycle_tick = 0
             phase, duration_key = self.CYCLE_STEPS[self._cycle_index]
