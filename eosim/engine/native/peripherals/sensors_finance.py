@@ -38,12 +38,15 @@ class MarketFeed(SensorBase):
         self.ask = self.price + spread / 2
 
     def read_reg(self, offset: int) -> int:
+        # Prices are in units of 0.0001, rounded to the nearest unit. int()
+        # cut the value off instead, and a price such as 0.57 is stored as
+        # 0.56999..., so it read 5699.
         if offset == 0x00:
-            return int(self.price * 10000) & 0xFFFFFFFF
+            return round(self.price * 10000) & 0xFFFFFFFF
         elif offset == 0x04:
-            return int(self.bid * 10000) & 0xFFFFFFFF
+            return round(self.bid * 10000) & 0xFFFFFFFF
         elif offset == 0x08:
-            return int(self.ask * 10000) & 0xFFFFFFFF
+            return round(self.ask * 10000) & 0xFFFFFFFF
         elif offset == 0x0C:
             return self.volume & 0xFFFFFFFF
         return 0
@@ -81,5 +84,7 @@ class OrderBook(SensorBase):
         elif offset == 0x04:
             return self.total_ask_volume & 0xFFFFFFFF
         elif offset == 0x08:
-            return int(self.spread * 10000) & 0xFFFFFFFF
+            # Units of 0.0001, rounded: 100.05 - 99.95 is 0.0999999..., which
+            # int() cut off to 999.
+            return round(self.spread * 10000) & 0xFFFFFFFF
         return 0
