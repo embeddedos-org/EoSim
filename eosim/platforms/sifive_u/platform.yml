@@ -1,13 +1,13 @@
 name: sifive_u
-display_name: SiFive Unleashed (FU740)
+display_name: SiFive HiFive Unleashed (FU540)
 arch: riscv64
 engine: eosim
 class: sbc
 vendor: SiFive
-soc: FU740
+soc: FU540-C000
 qemu:
   machine: sifive_u
-  cpu: u74
+  cpu: sifive-u54
 runtime:
   memory_mb: 2048
   headless: true

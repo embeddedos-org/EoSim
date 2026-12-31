@@ -3,7 +3,7 @@ display_name: TI AM6442 (Cortex-A53)
 arch: arm64
 engine: eosim
 class: soc
-vendor: TI
+vendor: Texas Instruments
 soc: AM6442
 qemu:
   machine: virt

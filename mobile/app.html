@@ -239,9 +239,16 @@ function setLang(code, display, dir) {
 }
 
 // ─── GPS ──────────────────────────────────────────────────────────────────────
+function showGpsError(message) {
+  document.getElementById('gpsLat').textContent = message;
+  document.getElementById('gpsLon').textContent = '—';
+  document.getElementById('gpsRegion').textContent = '—';
+  document.getElementById('gpsApiRegion').textContent = 'api.eosim.io';
+}
+
 function initGPS() {
   if (!navigator.geolocation) {
-    document.getElementById('gpsLat').textContent = 'Not available';
+    showGpsError('Not available');
     return;
   }
   navigator.geolocation.watchPosition(
@@ -258,7 +265,10 @@ function initGPS() {
         lon > -30 && lon < 60 ? 'Europe/Africa' :
         lon >= 60 ? 'Asia/Pacific' : 'Americas';
     },
-    () => { document.getElementById('gpsLat').textContent = 'Permission denied'; },
+    (err) => {
+      showGpsError(err.code === err.PERMISSION_DENIED ? 'Permission denied' :
+                   err.code === err.TIMEOUT ? 'Timed out' : 'Not available');
+    },
     { enableHighAccuracy: true, timeout: 10000, maximumAge: 1000 }
   );
 }

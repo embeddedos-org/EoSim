@@ -28,7 +28,7 @@ Be clear about what each part does:
 |---|---|---|
 | Platform registry, CLI, config validation | Working | 161 platform definitions; `eosim validate --all` validates all of them |
 | QEMU launcher (10 platforms) | Working, needs QEMU installed | `--dry-run` prints the QEMU command; `--expect TEXT` makes the run pass only if the guest prints TEXT |
-| Renode launcher (4 platforms) | Needs Renode installed | `eosim doctor` reports whether Renode is found |
+| Renode launcher (4 platforms) | Not usable as shipped | Needs Renode and a `.resc` script. No script is in the repository, so the four platforms run on Renode only after you add one and name it in `resc:`. `eosim doctor` reports whether Renode is found |
 | Native engine (147 platforms) | **Experimental, limited** | A behavioural model, not a full instruction-set emulator. The CPU model decodes only a handful of 32-bit ARM instructions and halts on anything it does not decode. Without `--firmware`, `eosim run` refuses to report success |
 | Domain simulators (53 types, 79 product templates) | Working Python models | Behavioural models for testing control logic, not physics-accurate or certified models |
 | GUI, REST API, HIL, external-tool bridges | Optional | Need extra packages or external tools (Tkinter, FastAPI, OpenOCD, Gazebo, X-Plane, OpenFOAM, ...) |
@@ -344,7 +344,7 @@ EoSim/
 │   ├── engine/         Engine backends (native, QEMU, Renode, external bridges)
 │   │   ├── native/     Native engine: CPU/memory/bus models, peripherals, 53 domain simulators
 │   │   └── qemu/       QMP client, GDB client, ELF loader, state bridge
-│   ├── platforms/      161 platform definitions (platform.yml, tests.yml, Renode .repl/.resc)
+│   ├── platforms/      161 platform definitions (platform.yml, tests.yml)
 │   ├── gui/            Tkinter UI, widgets, domain renderers
 │   ├── integrations/   HIL, serial bridge, OpenOCD, ROS 2, Gazebo, CARLA, ecosystem runner, ...
 │   ├── mcp/            MCP stdio server and tools
