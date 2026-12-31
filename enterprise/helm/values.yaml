@@ -1,7 +1,8 @@
 # ============================================================================
 # EoSim — Helm Chart Values (Production)
 # ============================================================================
-# Override with: helm install eosim ./enterprise/helm -f my-values.yaml
+# The chart has no templates yet, so `helm install` creates no resources and
+# these values have no effect. Deploy with: kubectl apply -f enterprise/k8s/
 
 replicaCount: 3
 

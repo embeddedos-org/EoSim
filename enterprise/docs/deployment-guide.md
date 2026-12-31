@@ -13,9 +13,12 @@ docker-compose up -d
 
 ## Kubernetes Deployment
 ```bash
-cd enterprise/eosim/helm
-helm install eos-eosim . -f values.yaml -n eos-enterprise
+kubectl apply -f enterprise/k8s/
 ```
+
+This creates the `eosim` namespace and everything in it. The Helm chart in
+`enterprise/helm/` has no templates yet: `helm install` would create a release
+without any resources.
 
 ## Configuration
 | Variable | Description | Default |
