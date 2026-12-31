@@ -3,7 +3,7 @@ display_name: Xilinx MicroBlaze (FPGA)
 arch: microblaze
 engine: eosim
 class: fpga
-vendor: Xilinx
+vendor: AMD/Xilinx
 soc: MicroBlaze
 qemu:
   machine: virt

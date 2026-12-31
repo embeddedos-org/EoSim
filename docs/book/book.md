@@ -193,8 +193,8 @@ print(f"Battery: {state['soc_pct']}%")
 ### 4.1 Microchip/Atmel (8 platforms)
 ATmega328P, ATmega2560, PIC32MX, SAMD21, SAME70, PIC18F, ATtiny85, SAML21
 
-### 4.2 Texas Instruments (8 platforms)
-MSP430, CC2652, CC3220, AM62x, TDA4VM, TMS320, OMAP-L138, MSP432
+### 4.2 Texas Instruments (13 platforms)
+MSP430, MSP432, CC2652, CC3220, AM62x, AM64x, BeagleBone Black (AM335x), TDA4VM, TDA4VM Auto, TMS320, OMAP-L138, TMS570 (Cortex-R4F), TMS570 (Cortex-R5)
 
 ### 4.3 STMicroelectronics (5 platforms)
 STM32F4, STM32H7, STM32L4, STM32MP1, STM32H743
@@ -226,8 +226,8 @@ Apple M1, Qualcomm QCS610, MediaTek MT7688, Samsung Exynos Auto V9, Allwinner D1
 ### 4.12 Automotive (8 platforms)
 NXP S32G, Renesas R-Car S4, TI TDA4VM, Xilinx Versal Auto, Infineon TC4xx, AURIX TC3xx, Renesas RH850, onsemi RSL10
 
-### 4.13 Raspberry Pi (5 platforms)
-Pi 2B, Pi 3, Pi 4, Pi 5, Pi Zero 2W
+### 4.13 Raspberry Pi (6 platforms)
+Pi 2B, Pi 3, Pi 4, Pi 5, Pi Zero 2W, Pico (RP2040)
 
 ### 4.14 Consumer/Gaming (6 platforms)
 Roku TV, Amazon Fire TV, Apple TV, PS5, Nintendo Switch, Steam Deck
@@ -236,7 +236,7 @@ Roku TV, Amazon Fire TV, Apple TV, PS5, Nintendo Switch, Steam Deck
 MikroTik RouterBOARD, Ubiquiti EdgeRouter, Cisco Catalyst, Nokia AirScale, Ericsson Baseband, Huawei Kunpeng
 
 ### 4.16 RISC-V (7 platforms)
-SiFive FU740, GD32VF103, Kendryte K210, BL602, BL706, CH32V307, StarFive JH7110
+SiFive FU540, GD32VF103, Kendryte K210, BL602, BL706, CH32V307, StarFive JH7110
 
 ### 4.17 Specialty Simulators (13 platforms)
 Agriculture, Maritime, Mining, Railway, Smart City, Nuclear, Construction, Logistics, Aerodynamics, Finance, Gaming, Physiology, Weather
