@@ -85,19 +85,19 @@ artifacts:
 ### Valid Values
 
 **Architectures (`arch`):**
-`arm64`, `aarch64`, `arm`, `riscv64`, `riscv32`, `x86_64`, `mipsel`, `powerpc`, `xtensa`, `tricore`, `arc`, `microblaze`, `mips`
+`arm`, `arm64`, `aarch64`, `riscv64`, `riscv32`, `x86_64`, `mips`, `mipsel`, `xtensa`, `microblaze`, `arc`, `powerpc`, `tricore`, `avr`, `pic`, `msp430`, `sh`, `sparc`, `m68k`, `ceva`, `tensilica`, `nios2`, `openrisc`, `loongarch`, `rx`
 
 **Engines (`engine`):**
-`eosim` (native), `renode`, `qemu`, `qemu-live`, `hil`, `xplane`, `gazebo`, `openfoam`
+`renode`, `qemu`, `eosim`, `xplane`, `gazebo`, `openfoam`, `carla`, `airsim`, `verilator`, `matlab`, `ros2`, `ns3`, `omnet`
 
 **Classes (`class`):**
-`mcu`, `mpu`, `soc`, `sbc`, `fpga`, `virtual`, `desktop`, `server`, `devboard`, `automotive`, `safety`, `industrial`, `medical`, `aerospace`
+`mcu`, `sbc`, `devboard`, `soc`, `mpu`, `fpga`, `virtual`, `automotive`, `mobile`, `tv`, `industrial`, `desktop`, `safety`, `ai-accelerator`, `gateway`, `edge`, `hpc`, `wearable`, `sensor`, `actuator`, `router`, `switch`, `plc`, `rtu`
 
 **Domains (`domain`):**
-`automotive`, `medical`, `industrial`, `consumer`, `aerospace`, `iot`, `robotics`, `defense`, `energy`, `telecom`, `aerodynamics`, `physiology`, `finance`, `weather`, `gaming`
+`automotive`, `medical`, `industrial`, `consumer`, `aerospace`, `iot`, `robotics`, `defense`, `energy`, `telecom`, `aerodynamics`, `physiology`, `finance`, `weather`, `gaming`, `agriculture`, `maritime`, `mining`, `construction`, `retail`, `education`, `sports`, `nuclear`, `railway`, `smart-city`, `space`, `quantum`, `photonics`, `neuromorphic`, `hvac`, `printing`, `elevator`, `traffic`, `water`, `oil-gas`, `forestry`, `fisheries`, `logistics`, `cybersecurity`, `ar-vr`
 
 **Modeling (`modeling`):**
-`deterministic`, `stochastic`, `discrete-event`, `continuous`, `hybrid`, `agent-based`, `cfd`, `monte-carlo`, `finite-element`, `particle-based`
+`deterministic`, `stochastic`, `discrete-event`, `continuous`, `hybrid`, `agent-based`, `cfd`, `monte-carlo`, `finite-element`, `particle-based`, `neural-network`, `reinforcement-learning`, `digital-twin`, `system-dynamics`, `cellular-automata`, `lattice-boltzmann`, `spectral`, `multi-body`, `lumped-parameter`, `bond-graph`
 
 ## tests.yml Reference
 
