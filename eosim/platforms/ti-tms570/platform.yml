@@ -3,7 +3,7 @@ display_name: TI TMS570 (Cortex-R4F Safety MCU)
 arch: arm
 engine: eosim
 class: mcu
-vendor: TI
+vendor: Texas Instruments
 soc: TMS570LS3137
 domain: automotive
 modeling: deterministic

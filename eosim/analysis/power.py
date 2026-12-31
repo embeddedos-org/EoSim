@@ -50,6 +50,8 @@ class PowerAnalyzer:
         p = self.profiles.get(profile_name)
         if not p:
             return 0
+        if not 0 <= duty_cycle_pct <= 100:
+            raise ValueError(f"duty_cycle_pct must be between 0 and 100, got {duty_cycle_pct!r}")
         avg_current = (
             p.current_active_ma * duty_cycle_pct / 100
             + p.current_sleep_ma * (100 - duty_cycle_pct) / 100
