@@ -67,7 +67,7 @@ def location_card(answers):
     ``None`` stands for a browser without a location service.
     """
     html = APP_HTML.read_text(encoding="utf-8")
-    script = re.search(r"<script>(.*)</script>", html, re.S).group(1)
+    script = html.split("<script>")[1].split("</script>")[0]
     page = dict(re.findall(r'<span class="gps-value" id="(\w+)">([^<]*)</span>', html))
     assert len(page) == 4
     result = subprocess.run(
