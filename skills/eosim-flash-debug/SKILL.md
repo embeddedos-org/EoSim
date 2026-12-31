@@ -33,7 +33,7 @@ console → interpret → fix → repeat. Built on the `eosim-mcp` skill's tools
      firmware.
    - *Data abort / hard fault with an address*: compare the faulting
      address against the platform's memory map (`list_platforms` detail
-     or `platforms/<name>/platform.yml`).
+     or `eosim/platforms/<name>/platform.yml`).
    - *Pass then hang at a driver*: peripheral the simulator doesn't model;
      check the platform's `domain` notes for modeled vs. stubbed
      peripherals.
