@@ -110,6 +110,7 @@ class MedicalSimulator:
     def load_scenario(self, name: str):
         if name not in self.SCENARIOS:
             return
+        self._end_scenario_fault()
         self.scenario = name
         self._scenario_step = 0
         self.state["scenario"] = name
@@ -129,6 +130,23 @@ class MedicalSimulator:
             bms = self.vm.peripherals.get("bms0")
             if bms:
                 self.state["on_battery"] = True
+
+    def _end_scenario_fault(self):
+        """Undo the fault the current scenario injected, and only that one.
+
+        A fault the caller set directly on a peripheral stays as it is.
+        """
+        if self.scenario == "sensor_disconnect":
+            self.state["sensor_connected"] = True
+        elif self.scenario == "pump_occlusion":
+            pump = self.vm.peripherals.get("pump0")
+            if pump:
+                pump.occlusion = False
+        elif self.scenario == "battery_failover":
+            self.state["on_battery"] = False
+            bms = self.vm.peripherals.get("bms0")
+            if bms:
+                bms.current_ma = 0.0
 
     def tick(self):
         self.tick_count += 1
