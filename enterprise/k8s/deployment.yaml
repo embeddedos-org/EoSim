@@ -90,8 +90,10 @@ spec:
                 topologyKey: kubernetes.io/hostname
       containers:
         - name: eosim-api
-          image: ghcr.io/embeddedos-org/eosim:3.0.1
+          image: ghcr.io/embeddedos-org/eosim:3.1.0
           imagePullPolicy: IfNotPresent
+          # The image's entrypoint is `eosim`; without args it prints --help and exits.
+          args: ["api"]
           ports:
             - name: http
               containerPort: 8080

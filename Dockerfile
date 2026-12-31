@@ -6,7 +6,7 @@ COPY eosim/ eosim/
 
 RUN pip install --no-cache-dir build && \
     python -m build --wheel && \
-    pip install --no-cache-dir dist/*.whl
+    pip install --no-cache-dir "$(ls dist/*.whl)[api]"
 
 FROM python:3.11-slim
 
