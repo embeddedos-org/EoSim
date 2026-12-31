@@ -3,7 +3,7 @@ display_name: Raspberry Pi 5 (BCM2712)
 arch: arm64
 engine: eosim
 class: sbc
-vendor: Broadcom
+vendor: Raspberry Pi
 soc: BCM2712
 qemu:
   machine: virt

@@ -3,7 +3,7 @@ display_name: Raspberry Pi 2B (Cortex-A7)
 arch: arm
 engine: eosim
 class: sbc
-vendor: Broadcom
+vendor: Raspberry Pi
 soc: BCM2836
 qemu:
   machine: raspi2b

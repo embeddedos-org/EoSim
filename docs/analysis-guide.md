@@ -23,7 +23,7 @@ analyzer.add_profile('nrf52840', PowerProfile(
 active = analyzer.measure('nrf52840', mode='active', duration_s=0.01)
 sleep = analyzer.measure('nrf52840', mode='sleep', duration_s=0.99)
 
-# Estimate battery life (hours)
+# Estimate battery life (hours); duty_cycle_pct must be 0-100, else ValueError
 hours = analyzer.estimate_battery_life('nrf52840', capacity_mah=250, duty_cycle_pct=1)
 print(f"Battery life: {hours:.0f} hours ({hours/24:.0f} days)")
 ```

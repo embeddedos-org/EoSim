@@ -3,7 +3,7 @@ display_name: Raspberry Pi 3 (BCM2837)
 arch: arm64
 engine: eosim
 class: sbc
-vendor: Broadcom
+vendor: Raspberry Pi
 soc: BCM2837
 qemu:
   machine: raspi3b

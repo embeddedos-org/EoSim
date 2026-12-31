@@ -3,7 +3,7 @@ display_name: RPi Pico RP2040 (Cortex-M0+)
 arch: arm
 engine: eosim
 class: mcu
-vendor: RPi
+vendor: Raspberry Pi
 soc: RP2040
 qemu:
   machine: lm3s6965evb

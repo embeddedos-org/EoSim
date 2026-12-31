@@ -2,6 +2,7 @@
 # Copyright (c) 2026 EoS Project
 """Digital twin engine for real-time hardware mirroring."""
 
+import copy
 import json
 import time
 
@@ -18,7 +19,8 @@ class DigitalTwin:
         self.connected = False
 
     def sync(self):
-        state = self.simulator.get_state()
+        # get_state() is a shallow copy: lists in it are the simulator's own.
+        state = copy.deepcopy(self.simulator.get_state())
         state["timestamp"] = time.time()
         self.history.append(state)
         if len(self.history) > 10000:
