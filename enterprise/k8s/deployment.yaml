@@ -137,8 +137,7 @@ spec:
               mountPath: /tmp
       volumes:
         - name: data
-          persistentVolumeClaim:
-            claimName: eosim-data
+          emptyDir: {}
         - name: tmp
           emptyDir: {}
 ---
@@ -217,15 +216,3 @@ spec:
         target:
           type: Utilization
           averageUtilization: 80
----
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: eosim-data
-  namespace: eosim
-spec:
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: 10Gi
