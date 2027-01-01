@@ -173,7 +173,37 @@ class TestMatterCommissioning:
         with pytest.raises(ValueError):
             comm.open_window(3840, 0)
         with pytest.raises(ValueError):
+            comm.open_window(3840, 99999999)
+        with pytest.raises(ValueError):
             comm.open_window(3840, 100000000)
+
+    @pytest.mark.parametrize(
+        "passcode",
+        [
+            11111111,
+            22222222,
+            33333333,
+            44444444,
+            55555555,
+            66666666,
+            77777777,
+            88888888,
+            12345678,
+            87654321,
+        ],
+    )
+    def test_forbidden_setup_codes_rejected(self, passcode):
+        """A real Matter stack refuses these, so the sim must too (#471)."""
+        ble, _, comm = self._commissioning()
+        with pytest.raises(ValueError, match=f"{passcode} is a setup code Matter forbids"):
+            comm.open_window(3840, passcode)
+        assert comm.state == "idle"
+        assert ble.services == []
+
+    @pytest.mark.parametrize("passcode", [1, 11111112, 12345679, 87654320, 99999998])
+    def test_codes_next_to_forbidden_ones_accepted(self, passcode):
+        _, _, comm = self._commissioning()
+        assert comm.open_window(3840, passcode)["state"] == "advertising"
 
     def test_pase_without_window_raises(self):
         _, _, comm = self._commissioning()
