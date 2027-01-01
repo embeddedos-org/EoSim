@@ -278,9 +278,10 @@ async function loadMetrics() {
   try {
     const resp = await fetch(`${API_BASE}/api/v1/health`, { signal: AbortSignal.timeout(4000) });
     if (resp.ok) {
-      const data = await resp.json();
+      const sims = await fetch(`${API_BASE}/api/v1/simulations`, { signal: AbortSignal.timeout(4000) });
+      const data = sims.ok ? await sims.json() : {};
       const el = document.getElementById('mobileActiveSims');
-      if (el) el.textContent = data.active_simulations ?? data.activeSimulations ?? '0';
+      if (el) el.textContent = data.count ?? '—';
       document.getElementById('statusBadge').textContent = '● ONLINE';
       document.getElementById('statusBadge').className = 'status-badge online';
     }
