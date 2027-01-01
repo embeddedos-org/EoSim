@@ -43,6 +43,7 @@ class Monitor:
         self.vehicle_changes = vehicle_changes
         self.faults = []
         self.greens = dict.fromkeys(VEHICLES, 0)
+        self.walks = 0
         self._shown = {}
         self._ticks = {}
         self._t = 0
@@ -61,6 +62,8 @@ class Monitor:
             if now == before:
                 self._ticks[head] += 1
                 continue
+            if now == "walk":
+                self.walks += 1
             if before is not None and not flashing:
                 self._change(head, before, now, self._ticks[head])
             self._shown[head] = now
@@ -116,6 +119,7 @@ def test_second_press_does_not_remove_a_green(second):
 
     monitor = _watch(90, press)
     assert monitor.faults == []
+    assert monitor.walks >= 1
     assert min(monitor.greens.values()) >= MIN_GREEN_S
 
 
@@ -168,7 +172,10 @@ def test_cancelled_emergency_keeps_the_pedestrian_clearance(ring, start, held):
         if t == start + held:
             sim.clear_emergency()
 
-    assert _watch(80, drive, vehicle_changes=False).faults == []
+    monitor = _watch(80, drive, vehicle_changes=False)
+    assert monitor.faults == []
+    # A press at tick 10 is served from tick 14; the emergency keeps an unserved one.
+    assert monitor.walks == 1
 
 
 def test_cancelled_emergency_shows_the_configured_clearance_exactly():
@@ -186,6 +193,27 @@ def test_cancelled_emergency_shows_the_configured_clearance_exactly():
         sim.tick()
         phases.append(sim.get_state()["phase"])
     assert phases[13:23] == ["ped_walk"] + ["ped_clear"] * 6 + ["all_red"] * 2 + ["green_ns"]
+
+
+@pytest.mark.parametrize("start", range(14, 26))
+@pytest.mark.parametrize("held", [1, 2, 3, 30])
+def test_emergency_does_not_restart_a_running_clearance(start, held):
+    """The walk ends early, but the clearance is shown for its length, not longer."""
+    sim = TrafficSimulator(_VM())
+    sim.setup()
+    phases = []
+    for t in range(1, 70):
+        if t == 10:
+            sim.request_pedestrian()
+        if t == start:
+            sim.request_emergency("ns")
+        if t == start + 1 and held > 1:
+            sim.request_emergency("ew")  # the request changes roads on the way
+        if t == start + held:
+            sim.clear_emergency()
+        sim.tick()
+        phases.append(sim.get_state()["phase"])
+    assert phases.count("ped_clear") == PED_CLEAR_S
 
 
 def test_minimum_green_is_configurable():
@@ -214,6 +242,7 @@ def test_random_inputs_never_shorten_a_pedestrian_clearance():
 
     monitor = _watch(20000, drive, vehicle_changes=False)
     assert monitor.faults == []
+    assert monitor.walks > 0
     assert min(monitor.greens.values()) > 0
 
 

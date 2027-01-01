@@ -104,6 +104,7 @@ class TrafficSimulator:
         self._ped_request = False
         self._serving_ped = False
         self._ped_tick = 0
+        self._ped_clear_shown = 0
         self._emergency_stage = None
         self._emergency_stage_tick = 0
         self._emergency_ring = None
@@ -237,6 +238,9 @@ class TrafficSimulator:
         # longer be silently overwritten by the tick body that follows it.
         self._apply_scenario()
         self._phase = self._resolve_phase()
+        # Counted from what is published, so it holds for a clearance run by
+        # the cycle, by an emergency or by the recovery after one.
+        self._ped_clear_shown = self._ped_clear_shown + 1 if self._phase == "ped_clear" else 0
         self.state["phase"] = self._phase
         self.state["signals"] = dict(PHASE_SIGNALS[self._phase])
         self.state["vehicles_per_min"] = max(
@@ -348,7 +352,10 @@ class TrafficSimulator:
             elif self._green_ring() == conflicting:
                 self._emergency_stage = "yellow"
             elif self._phase in ("ped_walk", "ped_clear"):
+                # A clearance that is already running is finished, not
+                # restarted; from the walk the count is still 0.
                 self._emergency_stage = "ped_clear"
+                self._emergency_stage_tick = self._ped_clear_shown
             else:
                 self._emergency_stage = "all_red"
             self._serving_ped = False
