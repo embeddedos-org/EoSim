@@ -173,6 +173,8 @@ class TestMatterCommissioning:
         with pytest.raises(ValueError):
             comm.open_window(3840, 0)
         with pytest.raises(ValueError):
+            comm.open_window(3840, 99999999)
+        with pytest.raises(ValueError):
             comm.open_window(3840, 100000000)
 
     @pytest.mark.parametrize(

@@ -342,7 +342,7 @@ class MatterCommissioning:
         if not 1 <= passcode <= 99999998:
             raise ValueError("passcode must be an 8-digit setup code (1..99999998)")
         if passcode in FORBIDDEN_PASSCODES:
-            raise ValueError(f"passcode {passcode:08d} is a setup code Matter forbids")
+            raise ValueError(f"passcode {passcode} is a setup code Matter forbids")
         self.discriminator = discriminator
         self.passcode = passcode
         self.label = label
