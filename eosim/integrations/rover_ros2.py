@@ -107,21 +107,33 @@ class RoverTopicAdapter:
         self.bridge.subscribe(CMD_VEL_TOPIC, CMD_VEL_TYPE, self._on_cmd_vel)
 
     def _on_cmd_vel(self, topic, msg_type, data):
-        if not isinstance(data, dict):
-            self.last_error = "cmd_vel payload must be a dict"
-            return
-        linear = data.get("linear", {})
-        angular = data.get("angular", {})
-        if not isinstance(linear, dict) or not isinstance(angular, dict):
-            self.last_error = "cmd_vel linear/angular must be dicts"
-            return
+        if isinstance(data, dict):  # loopback transport
+            linear = data.get("linear", {})
+            angular = data.get("angular", {})
+            if not isinstance(linear, dict) or not isinstance(angular, dict):
+                self.last_error = "cmd_vel linear/angular must be dicts"
+                return
+            linear_x = linear.get("x", 0.0)
+            angular_z = angular.get("z", 0.0)
+        else:  # rclpy delivers the geometry_msgs/msg/Twist itself
+            try:
+                linear_x = data.linear.x
+                angular_z = data.angular.z
+            except AttributeError:
+                self.last_error = "cmd_vel payload must be a Twist or a dict"
+                return
         try:
-            linear_x = float(linear.get("x", 0.0))
-            angular_z = float(angular.get("z", 0.0))
-        except (TypeError, ValueError):
+            linear_x = float(linear_x)
+            angular_z = float(angular_z)
+        except (TypeError, ValueError, OverflowError):
             # A malformed cmd_vel is ignored, not applied: the rover keeps
             # its previous command instead of stopping or swerving.
             self.last_error = "cmd_vel linear.x/angular.z must be numbers"
+            return
+        if not (math.isfinite(linear_x) and math.isfinite(math.degrees(angular_z))):
+            # One NaN would stay in the rover's position until reset(). The
+            # rover turns in degrees, so that is what must be finite.
+            self.last_error = "cmd_vel linear.x/angular.z must be finite"
             return
         try:
             self.rover.set_cmd_vel(linear_x, angular_z)
