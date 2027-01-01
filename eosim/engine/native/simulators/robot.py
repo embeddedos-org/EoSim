@@ -13,7 +13,14 @@ class RobotSimulator:
 
     Physics: forward kinematics, joint angles, torques, workspace limits.
     Scenarios: pick-and-place, path planning, obstacle avoidance,
-               force-controlled assembly, home position calibration.
+               force-controlled assembly, home position calibration,
+               emergency stop.
+
+    Two stops, both holding every joint where it is:
+      PROTECTIVE_STOP  set by obstacle_avoidance when something is nearer than
+                       the safe distance; the move resumes when it is gone.
+      E_STOP           set by emergency_stop(); latches until reset().
+    Loading another scenario releases neither.
     """
 
     PRODUCT_TYPE = "robot"
@@ -37,6 +44,7 @@ class RobotSimulator:
         },
         "obstacle_avoidance": {"safe_distance_cm": 30, "description": "Stop if obstacle detected"},
         "force_assembly": {"target_force_n": 5.0, "description": "Force-controlled insertion"},
+        "emergency_stop": {"description": "Emergency stop pressed; holds until reset"},
     }
 
     LINK_LENGTHS = [0.2, 0.3, 0.25, 0.1, 0.1, 0.05]
@@ -51,6 +59,9 @@ class RobotSimulator:
         self._waypoint_idx = 0
         self._gripper_closed = False
         self._phase = "idle"
+        self._e_stop = False
+        self._protective_stop = False
+        self._run_mode = "IDLE"
 
     def setup(self):
         from eosim.engine.native.peripherals.actuators import MotorController, ServoController
@@ -98,7 +109,6 @@ class RobotSimulator:
             self.state["mode"] = "CALIBRATING"
         elif name == "pick_and_place":
             self._target_joints = list(self.SCENARIOS[name]["pick_pos"])
-            self._gripper_closed = False
             self.state["mode"] = "RUNNING"
             self._phase = "move_to_pick"
         elif name == "path_planning":
@@ -109,6 +119,37 @@ class RobotSimulator:
         elif name == "force_assembly":
             self.state["mode"] = "RUNNING"
             self._phase = "approach"
+        elif name == "emergency_stop":
+            self.emergency_stop()
+
+        # The scenario is loaded, but a stop that is in force stays in force.
+        self._run_mode = self.state["mode"]
+        self._show_stop()
+
+    def emergency_stop(self):
+        """Stop the arm and keep it stopped until reset()."""
+        self._e_stop = True
+        self._show_stop()
+        # Hold at once: the servo steps before the simulator in tick().
+        servo = self.vm.peripherals.get("servo0")
+        if servo:
+            servo.holding = True
+
+    def _show_stop(self):
+        if self._e_stop:
+            self.state["mode"] = "E_STOP"
+        elif self._protective_stop:
+            self.state["mode"] = "PROTECTIVE_STOP"
+
+    def _update_protective_stop(self, prox):
+        """Only obstacle_avoidance starts the stop; only distance ends it."""
+        safe = self.SCENARIOS["obstacle_avoidance"]["safe_distance_cm"]
+        near = bool(prox) and prox.distance_cm < safe
+        if near and self.scenario == "obstacle_avoidance":
+            self._protective_stop = True
+        elif self._protective_stop and not near:
+            self._protective_stop = False
+            self.state["mode"] = self._run_mode
 
     def _at_target(self, servo) -> bool:
         for i in range(min(6, servo.channels)):
@@ -125,17 +166,19 @@ class RobotSimulator:
         servo = self.vm.peripherals.get("servo0")
         prox = self.vm.peripherals.get("prox0")
 
-        self._apply_scenario(servo, prox)
+        self._update_protective_stop(prox)
+        stopped = self._e_stop or self._protective_stop
+        if stopped:
+            self._show_stop()
+        else:
+            self._apply_scenario(servo)
 
         if servo:
             # A stop holds every joint where it is: the servo is held at the
             # actuator, so a target written to its register between ticks
             # does not move it either, and it is commanded to its present
             # position, not to the move's target. The stored target is kept,
-            # so the move resumes when the scenario leaves E_STOP (the
-            # obstacle_avoidance stop is released by distance and does not
-            # latch).
-            stopped = self.state.get("mode") == "E_STOP"
+            # so the move resumes when a protective stop ends.
             servo.holding = stopped
             for i in range(min(6, servo.channels)):
                 servo.set_target(i, servo.positions[i] if stopped else self._target_joints[i])
@@ -155,7 +198,7 @@ class RobotSimulator:
             self.state["obstacle_dist_cm"] = round(prox.distance_cm, 1)
         self._scenario_step += 1
 
-    def _apply_scenario(self, servo, prox):
+    def _apply_scenario(self, servo):
         if not self.scenario:
             return
         if self.scenario == "home_calibration":
@@ -165,6 +208,9 @@ class RobotSimulator:
         elif self.scenario == "pick_and_place":
             cfg = self.SCENARIOS["pick_and_place"]
             if self._phase == "move_to_pick":
+                # Opened here and not in load_scenario(): a scenario loaded
+                # during a stop must not drop the part.
+                self._gripper_closed = False
                 self._target_joints = list(cfg["pick_pos"])
                 if servo and self._at_target(servo):
                     self._gripper_closed = True
@@ -183,12 +229,6 @@ class RobotSimulator:
                     self._waypoint_idx += 1
             else:
                 self.state["mode"] = "IDLE"
-        elif self.scenario == "obstacle_avoidance":
-            safe = self.SCENARIOS["obstacle_avoidance"]["safe_distance_cm"]
-            if prox and prox.distance_cm < safe:
-                self.state["mode"] = "E_STOP"
-            else:
-                self.state["mode"] = "RUNNING"
         elif self.scenario == "force_assembly":
             if self._phase == "approach":
                 self._target_joints[4] -= 0.5
@@ -212,10 +252,13 @@ class RobotSimulator:
         self.tick_count = 0
         self.state = {}
         # The hold is a flag on a peripheral that outlives this object's
-        # state: release it, or a reset during E_STOP leaves the servo inert.
+        # state: release it, or a reset during a stop leaves the servo inert.
         servo = self.vm.peripherals.get("servo0")
         if servo:
             servo.holding = False
+        self._e_stop = False
+        self._protective_stop = False
+        self._run_mode = "IDLE"
         self.scenario = ""
         self._scenario_step = 0
         self._target_joints = [90.0] * 6
