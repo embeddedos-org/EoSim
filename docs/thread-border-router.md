@@ -46,6 +46,8 @@ step toward it beyond the interrogation API shape.
   records a simulated commissioning service; `pase_exchange()`
   joins the device into the mesh on a matching passcode; the window
   expires after `window_ticks` sim ticks with no PASE attempt.
+  `open_window()` raises `ValueError` for the setup codes Matter
+  forbids (all digits alike, 12345678, 87654321).
 
 ## What it does NOT claim
 
