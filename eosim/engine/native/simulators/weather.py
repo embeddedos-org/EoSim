@@ -14,12 +14,18 @@ class WeatherSimulator:
             "pressure_hpa": 1023,
             "temp_c": 25,
             "humidity": 30,
+            "visibility_km": 20.0,
+            "precipitation_mm_hr": 0.0,
+            "cloud_cover_pct": 5.0,
             "description": "Clear sky high-pressure system",
         },
         "thunderstorm": {
             "pressure_hpa": 1005,
             "temp_c": 30,
             "humidity": 90,
+            "visibility_km": 3.0,
+            "precipitation_mm_hr": 30.0,
+            "cloud_cover_pct": 95.0,
             "description": "Convective thunderstorm with heavy rain",
         },
         "cold_front": {
@@ -31,12 +37,18 @@ class WeatherSimulator:
             "pressure_hpa": 950,
             "wind_speed_mps": 55,
             "temp_c": 28,
+            "visibility_km": 1.0,
+            "precipitation_mm_hr": 50.0,
+            "cloud_cover_pct": 100.0,
             "description": "Category 3 hurricane simulation",
         },
         "fog_formation": {
             "temp_c": 10,
             "humidity": 98,
             "wind_speed_mps": 1,
+            "visibility_km": 0.2,
+            "precipitation_mm_hr": 0.0,
+            "cloud_cover_pct": 100.0,
             "description": "Radiation fog formation at dawn",
         },
     }
@@ -96,6 +108,10 @@ class WeatherSimulator:
                 cfg.get("humidity", station.humidity_pct),
                 cfg.get("pressure_hpa", station.pressure_hpa),
             )
+        if station:
+            for key in ("visibility_km", "precipitation_mm_hr", "cloud_cover_pct"):
+                if key in cfg:
+                    setattr(station, key, cfg[key])
         anemometer = self.vm.peripherals.get("anemometer")
         if anemometer and "wind_speed_mps" in cfg:
             anemometer.set_wind(cfg["wind_speed_mps"], anemometer.wind_direction_deg)
