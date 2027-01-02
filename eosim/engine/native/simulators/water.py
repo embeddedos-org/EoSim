@@ -25,6 +25,7 @@ class WaterSimulator:
         self.state = {}
         self.scenario = ""
         self._scenario_step = 0
+        self._flow_before_backwash = 0
 
     def setup(self):
         from eosim.engine.native.peripherals.composites import WatchdogTimer
@@ -52,6 +53,10 @@ class WaterSimulator:
 
     def load_scenario(self, name):
         if name in self.SCENARIOS:
+            if self.scenario == "backwash":
+                self.state["flow_rate_lps"] = self._flow_before_backwash
+            if name == "backwash":
+                self._flow_before_backwash = self.state["flow_rate_lps"]
             self.scenario = name
             self._scenario_step = 0
             self.state["scenario"] = name
