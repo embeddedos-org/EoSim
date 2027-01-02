@@ -25,6 +25,8 @@ class SmartGridSimulator:
         self.state = {}
         self.scenario = ""
         self._scenario_step = 0
+        # Load on the feeder that fault_isolation has cut off.
+        self._isolated_mw = 0
 
     def setup(self):
         from eosim.engine.native.peripherals.composites import WatchdogTimer
@@ -47,6 +49,10 @@ class SmartGridSimulator:
 
     def load_scenario(self, name):
         if name in self.SCENARIOS:
+            if self._isolated_mw:
+                self.state["load_mw"] += self._isolated_mw
+                self.state["breakers_open"] = 0
+                self._isolated_mw = 0
             self.scenario = name
             self._scenario_step = 0
             self.state["scenario"] = name
@@ -72,7 +78,8 @@ class SmartGridSimulator:
         elif self.scenario == "fault_isolation":
             if self._scenario_step == 5:
                 self.state["breakers_open"] = 2
-                self.state["load_mw"] -= 100
+                self._isolated_mw = 100
+                self.state["load_mw"] -= self._isolated_mw
             if self._scenario_step == 20:
                 self.state["breakers_open"] = 1
         elif self.scenario == "renewable_integration":
@@ -96,6 +103,7 @@ class SmartGridSimulator:
 
     def reset(self):
         self.tick_count = 0
+        self._isolated_mw = 0
         self.state = {}
         self.scenario = ""
         self._scenario_step = 0
