@@ -616,11 +616,13 @@ curl http://localhost:8080/api/v1/platforms
 
 | Workflow | Trigger | Jobs |
 |----------|---------|------|
-| `ci.yml` | Push/PR | Lint, test (4 Python), coverage, platforms, smoke, docs, security, build |
-| `pr-check.yml` | PR | Quick check, coverage gate, smoke |
-| `nightly.yml` | Daily 2AM | 12-matrix test, coverage, validation, report |
-| `weekly.yml` | Monday 6AM | Full matrix, deep coverage, audit, docs check |
-| `release.yml` | Tag v* | Validate, build, docs, Docker, release, PyPI |
+| `ci.yml` | Push/PR | Lint, test (4 Python), coverage, platforms, smoke, docs, security, build; on PRs also quick check, coverage gate, smoke; server.json validation; workflow guard |
+| `pr-policy.yml` | PR | Linked-issue check, auto-assign |
+| `codeql.yml` | Push/PR, weekly | CodeQL analysis |
+| `scheduled.yml` | Daily 2AM | 12-matrix test, coverage, validation, report |
+| `scheduled.yml` | Monday 6AM | Full matrix, deep coverage, audit, docs check |
+| `docs.yml` | Push/PR, release | Book PDF, promo video, product page |
+| `release.yml` | Tag v* | Validate, build, docs, Docker, release, PyPI, release-branch sync |
 
 ## Chapter 23: Production Checklist
 

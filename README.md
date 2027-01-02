@@ -7,7 +7,7 @@
 [![Release](https://img.shields.io/github/v/tag/embeddedos-org/EoSim?label=release&sort=semver)](https://github.com/embeddedos-org/EoSim/releases)
 [![License](https://img.shields.io/github/license/embeddedos-org/EoSim)](LICENSE)
 <!-- end: org-uniform badges (audit-2026-05) -->
-[![Nightly](https://github.com/embeddedos-org/EoSim/actions/workflows/nightly.yml/badge.svg)](https://github.com/embeddedos-org/EoSim/actions/workflows/nightly.yml)
+[![Scheduled](https://github.com/embeddedos-org/EoSim/actions/workflows/scheduled.yml/badge.svg)](https://github.com/embeddedos-org/EoSim/actions/workflows/scheduled.yml)
 
 EoSim is a Python toolkit for simulating and testing embedded targets before (or
 alongside) real hardware. It provides a YAML platform registry, a command-line
@@ -254,9 +254,9 @@ against each tool's `inputSchema`. See
 
 Registry metadata: [`server.json`](server.json) describes the server for the MCP
 Registry (name `io.github.embeddedos-org/eosim`, version matching
-`pyproject.toml`). The `server.json validation` workflow
-([`.github/workflows/server-json.yml`](.github/workflows/server-json.yml)) checks
-it on every change to either file.
+`pyproject.toml`). The `server-json` job in the CI workflow
+([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) checks it on every
+change to either file.
 
 ### Connecting a client
 
@@ -408,11 +408,17 @@ and exposes no ports.
 
 | Workflow | Trigger | What it runs |
 |---|---|---|
-| [CI](.github/workflows/ci.yml) | Push, PR | Ruff lint/format, unit tests on Linux/Windows/macOS with Python 3.11-3.13, coverage, platform validation, simulator smoke tests, docs build, package build |
+| [CI](.github/workflows/ci.yml) | Push, PR | Ruff lint/format, unit tests on Linux/Windows/macOS with Python 3.11-3.13, coverage, platform validation, simulator smoke tests, docs build, package build; on PRs also quick checks and a coverage gate; `server.json` validation; workflow allowlist guard |
+| [PR policy](.github/workflows/pr-policy.yml) | PR | Linked-issue check, assign the PR to its author |
 | [CodeQL](.github/workflows/codeql.yml) | Push, PR, weekly | GitHub CodeQL static analysis |
-| [Nightly](.github/workflows/nightly.yml) | Daily | Full test suite, coverage, validation of all platforms, simulator smoke tests |
-| [Weekly](.github/workflows/weekly.yml) | Weekly | Full tests, coverage, `pip-audit` dependency audit, docs check |
+| [Scheduled](.github/workflows/scheduled.yml) | Daily, weekly | Daily: full test suite, coverage, validation of all platforms, simulator smoke tests. Weekly: full tests, coverage, `pip-audit` dependency audit, docs check |
+| [Docs](.github/workflows/docs.yml) | Push, PR, release | Book PDF, promo video, GitHub Pages product page |
+| [Release](.github/workflows/release.yml) | `v*` tag | Package, docs and Docker builds, GitHub release, PyPI publish, `release` branch sync |
 | [OpenSSF Scorecard](.github/workflows/scorecard.yml) | Weekly, push to `master` | Supply-chain security scoring |
+
+On a pull request, the CI, CodeQL and Docs jobs run only after the pull
+request has an approving review; before that only the PR policy checks and
+the workflow allowlist guard run.
 
 Report vulnerabilities as described in [SECURITY.md](SECURITY.md).
 
@@ -421,7 +427,7 @@ Report vulnerabilities as described in [SECURITY.md](SECURITY.md).
 
 `master` is the line of development; every PR lands here. `release` is a
 rolling pointer to the latest released `vX.Y.Z` tag, updated automatically
-by [`.github/workflows/sync-release-branch.yml`](.github/workflows/sync-release-branch.yml).
+by the `sync` job in [`.github/workflows/release.yml`](.github/workflows/release.yml).
 Tags are immutable.
 
 See [embeddedos-org/.github/STANDARDS.md](https://github.com/embeddedos-org/.github/blob/master/STANDARDS.md)
